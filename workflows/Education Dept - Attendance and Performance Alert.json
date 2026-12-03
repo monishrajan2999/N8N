@@ -1,0 +1,1188 @@
+{
+  "name": "Education Dept - Attendance and Performance Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Attendance and Performance Alert",
+        "formDescription": "Upload the student CSV with columns: student_id, student_name, class_name, parent_email, attendance_percentage (or attendance_pct), average_marks (or average_score). parent_name is optional.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Access Code",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Report Period",
+              "placeholder": "Week 12 - Dec 2026",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Teacher Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Student Data",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".csv",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Minimum Attendance Percentage",
+              "fieldType": "number",
+              "defaultValue": "75"
+            },
+            {
+              "fieldLabel": "Minimum Average Marks Percentage",
+              "fieldType": "number",
+              "defaultValue": "40"
+            },
+            {
+              "fieldLabel": "Send Mode",
+              "fieldType": "dropdown",
+              "defaultValue": "Review first, then send",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Review first, then send"
+                  },
+                  {
+                    "option": "Send to parents automatically"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "path": "education-attendance-alert"
+        }
+      },
+      "id": "4aef0769-1901-4c22-ac51-223325ad99f6",
+      "name": "Attendance Upload Page",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        80
+      ],
+      "webhookId": "f3404de0-ae58-4f49-a75a-9313c44c7faa"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-access-code",
+              "name": "access_code",
+              "value": "KAVIN2711",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": false
+        }
+      },
+      "id": "c9a92d75-4f32-4854-ac6b-b683978519c5",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        432,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($('Attendance Upload Page').item.json['Access Code'] || '').trim() }}",
+              "rightValue": "={{ String($json.access_code || \"\").trim() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a07b683b-2e29-4976-8dbe-0d86916114fe",
+      "name": "Access Code Correct?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        656,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "Student_Data",
+        "options": {
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "id": "8b2137e8-2420-4f0d-89ef-6b8fcca6a0a3",
+      "name": "Read Student Data",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Deterministic validation and classification. Same input always gives the same output.\nconst form = $('Attendance Upload Page').first().json;\nfunction clean(v) { return (v === undefined || v === null) ? '' : String(v).trim(); }\nfunction threshold(v, def) {\n  const s = clean(v).replace(/%/g, '').trim();\n  if (s === '') return def;\n  const n = Number(s);\n  return (Number.isFinite(n) && n >= 0 && n <= 100) ? n : def;\n}\nfunction parsePct(v) {\n  const s = clean(v).replace(/%/g, '').trim();\n  if (s === '') return null;\n  const n = Number(s);\n  return Number.isFinite(n) ? n : NaN;\n}\nfunction normKey(k) { return String(k).replace(/^\\uFEFF/, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }\nconst emailRe = /^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/;\n\nconst reportPeriod = clean(form['Report Period']);\nconst teacherEmail = clean(form['Teacher Email']);\nconst minAtt = threshold(form['Minimum Attendance Percentage'], 75);\nconst minMarks = threshold(form['Minimum Average Marks Percentage'], 40);\nconst createdAt = $now.setZone('Asia/Kolkata').toISO();\n\nconst rows = $input.all().map(function (it) {\n  const out = {};\n  const src = it.json || {};\n  Object.keys(src).forEach(function (k) { out[normKey(k)] = clean(src[k]); });\n  // Accept common alternative column names.\n  const aliases = {\n    attendance_percentage: ['attendance_pct', 'attendance', 'attendance_percent'],\n    average_marks: ['average_score', 'avg_marks', 'avg_score', 'marks', 'average_marks_percentage'],\n    parent_email: ['guardian_email', 'email'],\n    parent_name: ['guardian_name'],\n  };\n  Object.keys(aliases).forEach(function (canon) {\n    if (out[canon] === undefined) {\n      for (const a of aliases[canon]) { if (out[a] !== undefined) { out[canon] = out[a]; break; } }\n    }\n  });\n  if (out.parent_name === undefined) out.parent_name = '';\n  return out;\n});\n\nconst requiredCols = ['student_id', 'student_name', 'class_name', 'parent_email', 'attendance_percentage', 'average_marks'];\nif (rows.length === 0) throw new Error('The CSV has no data rows.');\nconst foundCols = Object.keys(rows[0]);\nconst missingCols = requiredCols.filter(function (c) { return foundCols.indexOf(c) === -1; });\nif (missingCols.length > 0) {\n  throw new Error('The CSV is missing column(s): ' + missingCols.join(', ') + '. Columns found: ' + foundCols.join(', ') + '.');\n}\n\nconst seen = {};\nconst valid = [];\nconst invalid = [];\nconst duplicates = [];\n\nrows.forEach(function (r, idx) {\n  const rowNumber = idx + 2; // header is row 1\n  const reasons = [];\n  const studentId = clean(r.student_id);\n  const studentName = clean(r.student_name);\n  const parentEmail = clean(r.parent_email).toLowerCase();\n  const att = parsePct(r.attendance_percentage);\n  const marks = parsePct(r.average_marks);\n\n  if (!studentId) reasons.push('student_id is empty');\n  if (!studentName) reasons.push('student_name is empty');\n  if (att === null) reasons.push('attendance_percentage is missing');\n  else if (Number.isNaN(att)) reasons.push('attendance_percentage is not a number');\n  else if (att < 0 || att > 100) reasons.push('attendance_percentage is outside 0 to 100');\n  if (marks === null) reasons.push('average_marks is missing');\n  else if (Number.isNaN(marks)) reasons.push('average_marks is not a number');\n  else if (marks < 0 || marks > 100) reasons.push('average_marks is outside 0 to 100');\n  if (!emailRe.test(parentEmail)) reasons.push('parent_email does not look like an email address');\n\n  if (studentId) {\n    if (seen[studentId] !== undefined) {\n      reasons.push('duplicate student_id (first seen in row ' + seen[studentId] + ', only the first is kept)');\n      duplicates.push({ student_id: studentId, row_number: rowNumber, first_row: seen[studentId] });\n    } else {\n      seen[studentId] = rowNumber;\n    }\n  }\n\n  if (reasons.length > 0) {\n    invalid.push({ row_number: rowNumber, student_id: studentId, student_name: studentName, reason: reasons.join('; ') });\n    return;\n  }\n\n  const attendanceLow = att < minAtt;\n  const marksLow = marks < minMarks;\n  let riskLevel = 'OK';\n  if (attendanceLow && marksLow) riskLevel = 'High';\n  else if (attendanceLow || marksLow) riskLevel = 'Medium';\n  let reasonText = '';\n  if (attendanceLow && marksLow) reasonText = 'low attendance and low marks';\n  else if (attendanceLow) reasonText = 'low attendance';\n  else if (marksLow) reasonText = 'low marks';\n\n  valid.push({\n    report_period: reportPeriod,\n    teacher_email: teacherEmail,\n    row_number: rowNumber,\n    student_id: studentId,\n    student_name: studentName,\n    class_name: clean(r.class_name),\n    parent_name: clean(r.parent_name),\n    parent_email: parentEmail,\n    attendance_percentage: att,\n    average_marks: marks,\n    attendance_low: attendanceLow,\n    marks_low: marksLow,\n    risk_level: riskLevel,\n    reason_text: reasonText,\n    alert_status: riskLevel === 'OK' ? 'none' : 'pending',\n    created_at: createdAt,\n    min_attendance: minAtt,\n    min_marks: minMarks,\n  });\n});\n\nif (valid.length === 0) {\n  throw new Error('No valid student rows found in the CSV. ' + invalid.map(function (i) { return 'Row ' + i.row_number + ': ' + i.reason; }).join(' | '));\n}\n\nreturn valid.map(function (v) {\n  return { json: Object.assign({}, v, { total_rows: rows.length, invalid_rows: invalid, duplicate_rows: duplicates }) };\n});\n"
+      },
+      "id": "c73240c3-9bba-45af-909b-b3d12df71d3f",
+      "name": "Validate and Classify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nwZVehdB1oWRgF1G",
+          "cachedResultName": "attendance_records"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "report_period": "={{ $json.report_period }}",
+            "student_id": "={{ $json.student_id }}",
+            "student_name": "={{ $json.student_name }}",
+            "class_name": "={{ $json.class_name }}",
+            "parent_email": "={{ $json.parent_email }}",
+            "attendance_percentage": "={{ $json.attendance_percentage }}",
+            "average_marks": "={{ $json.average_marks }}",
+            "risk_level": "={{ $json.risk_level }}",
+            "alert_status": "={{ $json.alert_status }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "report_period",
+              "displayName": "report_period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "student_name",
+              "displayName": "student_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "class_name",
+              "displayName": "class_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "student_email",
+              "displayName": "student_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attendance_percentage",
+              "displayName": "attendance_percentage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "average_marks",
+              "displayName": "average_marks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "alert_status",
+              "displayName": "alert_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "parent_email",
+              "displayName": "parent_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6f6bc79d-f515-4d8b-828f-9e46d4d34a2d",
+      "name": "Save Records",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "X2IBA8k4o7mrxLAE",
+          "cachedResultName": "alert_log"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "report_period",
+              "keyValue": "={{ $('Validate and Classify').first().json.report_period }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "37709cfe-fd79-4515-802a-204af78c54b8",
+      "name": "Get Alert Log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        256
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nfunction esc(v) { return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); }\nconst form = $('Attendance Upload Page').first().json;\nconst valid = $('Validate and Classify').all().map(function (i) { return i.json; });\nconst first = valid[0];\nconst invalid = first.invalid_rows || [];\nconst logRows = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r && r.student_id && String(r.report_period) === String(first.report_period); });\nconst alreadyIds = [];\nlogRows.forEach(function (r) { const id = String(r.student_id).trim(); if (alreadyIds.indexOf(id) === -1) alreadyIds.push(id); });\nalreadyIds.sort();\nconst nameById = {};\nvalid.forEach(function (v) { nameById[v.student_id] = v.student_name; });\n\nconst okCount = valid.filter(function (v) { return v.risk_level === 'OK'; }).length;\nconst medium = valid.filter(function (v) { return v.risk_level === 'Medium'; });\nconst high = valid.filter(function (v) { return v.risk_level === 'High'; });\nconst atRisk = high.concat(medium);\n\nconst td = 'style=\"border:1px solid #ccc;padding:4px 8px;\"';\nlet html = '<h2>Attendance and Performance Summary: ' + esc(first.report_period) + '</h2>';\nhtml += '<p>Minimum attendance: ' + esc(first.min_attendance) + '% | Minimum average marks: ' + esc(first.min_marks) + '%</p>';\nhtml += '<table style=\"border-collapse:collapse;\">';\nhtml += '<tr><td ' + td + '>Total students (CSV rows)</td><td ' + td + '>' + first.total_rows + '</td></tr>';\nhtml += '<tr><td ' + td + '>OK</td><td ' + td + '>' + okCount + '</td></tr>';\nhtml += '<tr><td ' + td + '><span style=\"color:#e67e00;font-weight:bold;\">Medium</span></td><td ' + td + '>' + medium.length + '</td></tr>';\nhtml += '<tr><td ' + td + '><span style=\"color:#c00000;font-weight:bold;\">High</span></td><td ' + td + '>' + high.length + '</td></tr>';\nhtml += '<tr><td ' + td + '>Invalid rows</td><td ' + td + '>' + invalid.length + '</td></tr>';\nhtml += '</table>';\n\nhtml += '<h3>Students needing attention (Medium and High)</h3>';\nif (atRisk.length === 0) {\n  html += '<p>No students are below the minimums.</p>';\n} else {\n  html += '<table style=\"border-collapse:collapse;\"><tr>';\n  ['ID', 'Name', 'Class', 'Attendance %', 'Marks %', 'Risk', 'Reason'].forEach(function (h) { html += '<th ' + td + '>' + h + '</th>'; });\n  html += '</tr>';\n  atRisk.forEach(function (v) {\n    const color = v.risk_level === 'High' ? '#c00000' : '#e67e00';\n    const bg = v.risk_level === 'High' ? '#fde2e2' : '#fff0d9';\n    html += '<tr style=\"background:' + bg + ';\">';\n    html += '<td ' + td + '>' + esc(v.student_id) + '</td><td ' + td + '>' + esc(v.student_name) + '</td><td ' + td + '>' + esc(v.class_name) + '</td>';\n    html += '<td ' + td + '>' + esc(v.attendance_percentage) + '</td><td ' + td + '>' + esc(v.average_marks) + '</td>';\n    html += '<td ' + td + '><b style=\"color:' + color + ';\">' + esc(v.risk_level) + '</b></td><td ' + td + '>' + esc(v.reason_text) + '</td></tr>';\n  });\n  html += '</table>';\n}\n\nhtml += '<h3>Invalid rows (not saved, no email will be sent)</h3>';\nif (invalid.length === 0) html += '<p>None.</p>';\nelse {\n  html += '<ul>';\n  invalid.forEach(function (i) { html += '<li>Row ' + i.row_number + (i.student_id ? ' (' + esc(i.student_id) + ')' : '') + ': ' + esc(i.reason) + '</li>'; });\n  html += '</ul>';\n}\n\nhtml += '<h3>Already alerted for this report period (will be skipped)</h3>';\nif (alreadyIds.length === 0) html += '<p>None.</p>';\nelse {\n  html += '<ul>';\n  alreadyIds.forEach(function (id) { html += '<li>' + esc(id) + (nameById[id] ? ' - ' + esc(nameById[id]) : '') + '</li>'; });\n  html += '</ul>';\n}\n\nreturn [{ json: {\n  report_period: first.report_period,\n  teacher_email: first.teacher_email,\n  send_mode: String(form['Send Mode'] || 'Review first, then send'),\n  total_rows: first.total_rows,\n  ok_count: okCount,\n  medium_count: medium.length,\n  high_count: high.length,\n  invalid_count: invalid.length,\n  already_alerted_ids: alreadyIds,\n  summary_html: html,\n} }];\n"
+      },
+      "id": "ad61d870-948a-4cb0-ba3d-fbfd40969c0d",
+      "name": "Build Teacher Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.send_mode }}",
+              "rightValue": "Send to parents automatically",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b3c1e0a4-7d2f-4e61-9a3b-2f6c8d9e1a01",
+      "name": "Review First?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3008,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.teacher_email }}",
+        "subject": "=Approval needed: Attendance alerts for {{ $json.report_period }}",
+        "message": "={{ $json.summary_html }}<p><b>Approve to email the parents of the students listed. Students already alerted for this period will be skipped.</b></p>",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "disapproveLabel": "Disapprove"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fd971891-166f-45ad-b50f-c52912d0cbf9",
+      "name": "Send Summary for Approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2192,
+        192
+      ],
+      "webhookId": "3eca9edf-36a6-4993-941e-5bc565c2f139",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a2d16d45-057c-483a-b466-eb6093616626",
+      "name": "Teacher Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2416,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nfunction esc(v) { return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); }\nconst emailRe = /^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/;\nconst summary = $('Build Teacher Summary').first().json;\nconst already = {};\n(summary.already_alerted_ids || []).forEach(function (id) { already[String(id)] = true; });\nconst valid = $('Validate and Classify').all().map(function (i) { return i.json; });\nconst picked = {};\nconst out = [];\nconst td = 'style=\"border:1px solid #ccc;padding:4px 8px;\"';\n\nvalid.forEach(function (v) {\n  if (v.risk_level !== 'Medium' && v.risk_level !== 'High') return;\n  if (!emailRe.test(v.parent_email || '')) return;\n  if (already[String(v.student_id)]) return;\n  if (picked[String(v.student_id)]) return;\n  picked[String(v.student_id)] = true;\n\n  // Each email is built ONLY from this one student's row.\n  const name = esc(v.student_name);\n  const parent = v.parent_name ? esc(v.parent_name) : 'Parent or Guardian';\n  const attMsg = name + \"'s attendance is below the required level. Regular attendance is important for learning. Please make sure \" + name + ' attends school regularly.';\n  const marksMsg = name + \"'s recent marks are below the expected level. Please support \" + name + ' with regular study time at home and encourage them to ask the teacher for help.';\n  const paras = [];\n  if (v.attendance_low) paras.push(attMsg);\n  if (v.marks_low) paras.push(marksMsg);\n  if (v.attendance_low && v.marks_low) paras.push('We request you to meet the class teacher at the earliest.');\n\n  let html = '<p>Dear ' + parent + ',</p>';\n  html += '<p>We hope this message finds you well. We are writing to share a short update on ' + name + \"'s progress for \" + esc(v.report_period) + '.</p>';\n  html += '<table style=\"border-collapse:collapse;\">';\n  html += '<tr><th ' + td + '></th><th ' + td + '>Current</th><th ' + td + '>Required minimum</th></tr>';\n  html += '<tr><td ' + td + '>Student name</td><td ' + td + ' colspan=\"2\">' + name + '</td></tr>';\n  html += '<tr><td ' + td + '>Class</td><td ' + td + ' colspan=\"2\">' + esc(v.class_name) + '</td></tr>';\n  html += '<tr><td ' + td + '>Attendance</td><td ' + td + '>' + esc(v.attendance_percentage) + '%</td><td ' + td + '>' + esc(v.min_attendance) + '%</td></tr>';\n  html += '<tr><td ' + td + '>Average marks</td><td ' + td + '>' + esc(v.average_marks) + '%</td><td ' + td + '>' + esc(v.min_marks) + '%</td></tr>';\n  html += '</table>';\n  paras.forEach(function (p) { html += '<p>' + p + '</p>'; });\n  html += '<p>If you have any questions or there is a reason for the absences, please contact the school.</p>';\n  html += '<p>Thank you,<br>Class Teacher</p>';\n\n  out.push({ json: {\n    report_period: v.report_period,\n    student_id: v.student_id,\n    student_name: v.student_name,\n    parent_email: v.parent_email,\n    risk_level: v.risk_level,\n    email_subject: 'Attendance and Performance Update: ' + v.student_name + ' (' + v.report_period + ')',\n    email_html: html,\n    no_students: false,\n  } });\n});\nif (out.length === 0) return [{ json: { no_students: true } }];\nreturn out;\n"
+      },
+      "id": "8f2b8d8a-20ab-4f9d-a877-ce2774d46bf4",
+      "name": "Select Students to Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.no_students === true }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "18394168-74ff-4ad1-915c-02d0db00f657",
+      "name": "Any Students to Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2864,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "X2IBA8k4o7mrxLAE",
+          "cachedResultName": "alert_log"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "report_period",
+              "keyValue": "={{ $('Validate and Classify').first().json.report_period }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "be44d020-988e-4914-bfca-c489787437ce",
+      "name": "Get Sent Alerts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3024,
+        192
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nfunction esc(v) { return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); }\nconst summary = $('Build Teacher Summary').first().json;\nconst valid = $('Validate and Classify').all().map(function (i) { return i.json; });\nconst toAlert = $('Select Students to Alert').all().map(function (i) { return i.json; }).filter(function (j) { return j && j.no_students !== true && j.student_id; });\nconst logIds = {};\n$input.all().forEach(function (i) { if (i.json && i.json.student_id) logIds[String(i.json.student_id)] = true; });\nconst sent = toAlert.filter(function (s) { return logIds[String(s.student_id)]; });\nconst failed = toAlert.filter(function (s) { return !logIds[String(s.student_id)]; });\nconst already = {};\n(summary.already_alerted_ids || []).forEach(function (id) { already[String(id)] = true; });\nconst skipped = valid.filter(function (v) { return (v.risk_level === 'Medium' || v.risk_level === 'High') && already[String(v.student_id)]; });\nconst high = valid.filter(function (v) { return v.risk_level === 'High'; });\n\nlet html = '<h2>Final Report: ' + esc(summary.report_period) + '</h2><ul>';\nhtml += '<li>Students checked (CSV rows): ' + summary.total_rows + '</li>';\nhtml += '<li>Alerts sent: ' + sent.length + '</li>';\nhtml += '<li>Alerts skipped (already sent for this period): ' + skipped.length + '</li>';\nhtml += '<li>Alerts that failed to send: ' + failed.length + '</li>';\nhtml += '<li>Invalid rows: ' + summary.invalid_count + '</li></ul>';\nhtml += '<h3 style=\"color:#c00000;\">High risk students - need personal follow-up</h3>';\nif (high.length === 0) html += '<p>None.</p>';\nelse {\n  html += '<ul>';\n  high.forEach(function (v) { html += '<li style=\"color:#c00000;\">' + esc(v.student_name) + ' (' + esc(v.student_id) + ', class ' + esc(v.class_name) + ') - attendance ' + esc(v.attendance_percentage) + '%, marks ' + esc(v.average_marks) + '%</li>'; });\n  html += '</ul>';\n}\nif (failed.length > 0) {\n  html += '<h3>Emails that could not be sent</h3><ul>';\n  failed.forEach(function (f) { html += '<li>' + esc(f.student_name) + ' (' + esc(f.student_id) + ') - ' + esc(f.parent_email) + '</li>'; });\n  html += '</ul>';\n}\nreturn [{ json: {\n  teacher_email: summary.teacher_email,\n  report_period: summary.report_period,\n  sent_count: sent.length,\n  skipped_count: skipped.length,\n  failed_count: failed.length,\n  report_subject: 'Attendance Alert Report: ' + summary.report_period,\n  report_html: html,\n} }];\n"
+      },
+      "id": "ad353ac8-044c-48a0-8427-723f20e2e32a",
+      "name": "Build Final Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3248,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.teacher_email }}",
+        "subject": "={{ $json.report_subject }}",
+        "message": "={{ $json.report_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2b6da171-8824-48be-a828-84f163dc641b",
+      "name": "Email Teacher Final Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3472,
+        192
+      ],
+      "executeOnce": true,
+      "webhookId": "3f810cdb-8e3f-4437-9efc-59c0ecef2b95",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Done",
+        "completionMessage": "=Finished. Alerts were sent to {{ $('Build Final Report').first().json.sent_count }} parents. A report was emailed to you.",
+        "options": {}
+      },
+      "id": "0e1db7c2-a51a-454f-9c76-ce1f9e8e2e16",
+      "name": "Done",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3696,
+        192
+      ],
+      "webhookId": "508931f1-023e-464c-9e7d-a6dc2cc06aa7"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.parent_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "message": "={{ $json.email_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "43f301a5-a95d-46ea-8b5f-5e6be35c9ac3",
+      "name": "Email Parent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2496,
+        272
+      ],
+      "webhookId": "9a2f73b8-b81b-4ab9-849c-e577d8af291c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.id || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "77231fb2-2971-4fd3-a33a-230116688cc2",
+      "name": "Email Sent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2720,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "X2IBA8k4o7mrxLAE",
+          "cachedResultName": "alert_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "report_period": "={{ $('Each Student').item.json.report_period }}",
+            "student_id": "={{ $('Each Student').item.json.student_id }}",
+            "parent_email": "={{ $('Each Student').item.json.parent_email }}",
+            "risk_level": "={{ $('Each Student').item.json.risk_level }}",
+            "sent_at": "={{ $now.setZone('Asia/Kolkata').toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "report_period",
+              "displayName": "report_period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parent_email",
+              "displayName": "parent_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "risk_level",
+              "displayName": "risk_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aeb194ec-f1c5-4169-b34c-a185d00ad285",
+      "name": "Log Alert",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2944,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nwZVehdB1oWRgF1G",
+          "cachedResultName": "attendance_records"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "report_period",
+              "keyValue": "={{ $('Each Student').item.json.report_period }}"
+            },
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Each Student').item.json.student_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "alert_status": "sent"
+          },
+          "schema": [
+            {
+              "id": "alert_status",
+              "displayName": "alert_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "61f83a80-6ae4-4ee8-881e-6ead6d4a74af",
+      "name": "Update Record Status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3168,
+        128
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "1b7a4900-b6b5-4bbb-85b3-27308dbc6db3",
+      "name": "Wait Between Emails",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        3392,
+        208
+      ],
+      "executeOnce": true,
+      "webhookId": "57ad5b38-e119-492d-b963-dd5f3587f8fb"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ecc0ebcf-954a-472b-805a-7b99f11a7735",
+      "name": "Each Student",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3616,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Not sent",
+        "completionMessage": "The list was not approved. No emails were sent to parents. The records are saved.",
+        "options": {}
+      },
+      "id": "97d12942-5d68-4b1f-b9c7-a9866af08919",
+      "name": "Alerts Cancelled",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2640,
+        384
+      ],
+      "webhookId": "a43adf24-72cf-4edd-9808-d372c7901465"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Access denied",
+        "completionMessage": "Access denied.",
+        "options": {}
+      },
+      "id": "0095145f-6318-4d26-a449-6d84558a7377",
+      "name": "Access Denied",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        448
+      ],
+      "webhookId": "0bcbf79d-7f5e-41da-9c14-e8ccd4548043"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Attendance Upload Page": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Access Code Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access Code Correct?": {
+      "main": [
+        [
+          {
+            "node": "Read Student Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Access Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Student Data": {
+      "main": [
+        [
+          {
+            "node": "Validate and Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Classify": {
+      "main": [
+        [
+          {
+            "node": "Save Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Records": {
+      "main": [
+        [
+          {
+            "node": "Get Alert Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alert Log": {
+      "main": [
+        [
+          {
+            "node": "Build Teacher Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Teacher Summary": {
+      "main": [
+        [
+          {
+            "node": "Review First?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review First?": {
+      "main": [
+        [
+          {
+            "node": "Send Summary for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select Students to Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Summary for Approval": {
+      "main": [
+        [
+          {
+            "node": "Teacher Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teacher Approved?": {
+      "main": [
+        [
+          {
+            "node": "Select Students to Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerts Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Students to Alert": {
+      "main": [
+        [
+          {
+            "node": "Any Students to Alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Students to Alert?": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Sent Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sent Alerts": {
+      "main": [
+        [
+          {
+            "node": "Build Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Report": {
+      "main": [
+        [
+          {
+            "node": "Email Teacher Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Teacher Final Report": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Parent": {
+      "main": [
+        [
+          {
+            "node": "Email Sent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Sent?": {
+      "main": [
+        [
+          {
+            "node": "Log Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Between Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Alert": {
+      "main": [
+        [
+          {
+            "node": "Update Record Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Record Status": {
+      "main": [
+        [
+          {
+            "node": "Wait Between Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Between Emails": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Student": {
+      "main": [
+        [
+          {
+            "node": "Get Sent Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Parent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "1e1915d8-69f4-4a06-9924-0b1fbcfb09ea",
+  "meta": {
+    "instanceId": "4b85212cf04a617aa4cd05e4ac4e2a29031f95a2b483036b3b667f1f39f504c1"
+  },
+  "nodeGroups": [
+    {
+      "id": "a09c10c7-944b-4f51-a27e-cc7b59c8f8d4",
+      "name": "Check and classify students",
+      "nodeIds": [
+        "c9a92d75-4f32-4854-ac6b-b683978519c5",
+        "a07b683b-2e29-4976-8dbe-0d86916114fe",
+        "0095145f-6318-4d26-a449-6d84558a7377",
+        "8b2137e8-2420-4f0d-89ef-6b8fcca6a0a3",
+        "c73240c3-9bba-45af-909b-b3d12df71d3f",
+        "6f6bc79d-f515-4d8b-828f-9e46d4d34a2d",
+        "37709cfe-fd79-4515-802a-204af78c54b8",
+        "ad61d870-948a-4cb0-ba3d-fbfd40969c0d"
+      ],
+      "description": "Checks the access code, reads the CSV, rates each student OK, Medium or High, saves records and builds the teacher summary"
+    },
+    {
+      "id": "da9bfef9-2dcc-47ac-a9a7-c531fa395679",
+      "name": "Teacher review",
+      "nodeIds": [
+        "b3c1e0a4-7d2f-4e61-9a3b-2f6c8d9e1a01",
+        "fd971891-166f-45ad-b50f-c52912d0cbf9",
+        "a2d16d45-057c-483a-b466-eb6093616626",
+        "97d12942-5d68-4b1f-b9c7-a9866af08919",
+        "8f2b8d8a-20ab-4f9d-a877-ce2774d46bf4",
+        "18394168-74ff-4ad1-915c-02d0db00f657"
+      ],
+      "description": "Optionally waits for teacher approval, then picks Medium and High students whose parents were not yet alerted this period"
+    },
+    {
+      "id": "2a02bb2e-abb3-4052-afce-796cf3dfe804",
+      "name": "Email each parent",
+      "nodeIds": [
+        "ecc0ebcf-954a-472b-805a-7b99f11a7735",
+        "43f301a5-a95d-46ea-8b5f-5e6be35c9ac3",
+        "77231fb2-2971-4fd3-a33a-230116688cc2",
+        "aeb194ec-f1c5-4169-b34c-a185d00ad285",
+        "61f83a80-6ae4-4ee8-881e-6ead6d4a74af",
+        "1b7a4900-b6b5-4bbb-85b3-27308dbc6db3"
+      ],
+      "description": "One private email per parent, 2 seconds apart; successful sends are logged and the student record is marked sent"
+    },
+    {
+      "id": "3b85c33d-516a-4149-be07-d0061e792910",
+      "name": "Report back to teacher",
+      "nodeIds": [
+        "be44d020-988e-4914-bfca-c489787437ce",
+        "ad353ac8-044c-48a0-8427-723f20e2e32a",
+        "2b6da171-8824-48be-a828-84f163dc641b",
+        "0e1db7c2-a51a-454f-9c76-ce1f9e8e2e16"
+      ],
+      "description": "Counts sent, skipped and failed alerts, emails the teacher the High risk follow-up list and shows the finish page"
+    }
+  ],
+  "id": "kSqcoX4KMWMpoKKX",
+  "tags": []
+}

@@ -1,0 +1,13 @@
+services:
+  hub:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - backend/.env
+    environment:
+      NODE_ENV: production
+    # System definitions are mounted so you can re-analyze without rebuilding.
+    volumes:
+      - ./backend/systems:/app/backend/systems:ro

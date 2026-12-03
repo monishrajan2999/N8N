@@ -1,0 +1,1376 @@
+{
+  "name": "Education Dept - Student Fee Minimum Payment Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Student Fee Minimum Payment Alert",
+        "formDescription": "Upload the fee CSV (student_id, student_name, class_name, student_email, total_fee, amount_paid). You will receive the list of students below the minimum by email for approval before any student is contacted.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Access Code",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Term or Fee Name",
+              "placeholder": "Term 2 - 2026",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Staff Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Fee Data",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".csv",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Minimum Fee Percentage",
+              "fieldType": "number",
+              "placeholder": "Between 1 and 100",
+              "defaultValue": "40",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Payment Deadline",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Payment Instructions",
+              "fieldType": "textarea",
+              "placeholder": "How and where to pay",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contact Details",
+              "placeholder": "Office name, phone or email for fee questions",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Remind Students Already Reminded For This Term",
+              "fieldType": "dropdown",
+              "defaultValue": "No",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "path": "student-fee-minimum-alert"
+        }
+      },
+      "id": "321b95ce-bcaf-4262-9077-1b0abc069720",
+      "name": "Fee Alert Page",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0c212d9f-b013-4f10-8918-367c240ddbf2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-access",
+              "name": "access_code",
+              "value": "KAVIN2711",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d7945f30-e7c0-4c21-9e3d-9444c497840e",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($('Fee Alert Page').item.json['Access Code'] || '').trim() }}",
+              "rightValue": "={{ String($json.access_code).trim() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "502271cd-fb29-48b7-852b-8ba4ac257765",
+      "name": "Access Code Correct?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Fee Alert Page').first();\nconst j = src.json || {};\nconst get = (k) => (j[k] === undefined || j[k] === null) ? '' : String(j[k]).trim();\nconst errors = [];\n\nconst term = get('Term or Fee Name');\nif (!term) errors.push('Term or Fee Name is required.');\n\nconst staffEmail = get('Staff Email');\nif (!/^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$/.test(staffEmail)) errors.push('Staff Email is not a valid email address.');\n\nconst pctRaw = get('Minimum Fee Percentage');\nconst pct = Number(pctRaw);\nif (pctRaw === '' || !isFinite(pct) || pct < 1 || pct > 100) errors.push('Minimum Fee Percentage must be a number from 1 to 100 (you entered \"' + pctRaw + '\").');\n\nconst deadline = get('Payment Deadline').slice(0, 10);\nconst today = $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd');\nif (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(deadline)) {\n  errors.push('Payment Deadline is not a valid date.');\n} else if (deadline < today) {\n  errors.push('Payment Deadline (' + deadline + ') cannot be earlier than today (' + today + ').');\n}\n\nconst paymentInstructions = j['Payment Instructions'] === undefined || j['Payment Instructions'] === null ? '' : String(j['Payment Instructions']);\nif (!paymentInstructions.trim()) errors.push('Payment Instructions are required.');\nconst contactDetails = j['Contact Details'] === undefined || j['Contact Details'] === null ? '' : String(j['Contact Details']);\nif (!contactDetails.trim()) errors.push('Contact Details are required.');\n\nconst bin = src.binary || {};\nconst binKeys = Object.keys(bin);\nif (binKeys.length === 0) errors.push('Please upload the fee data CSV file.');\n\nconst remindAgain = get('Remind Students Already Reminded For This Term').toLowerCase() === 'yes';\n\nconst months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];\nlet deadlineDisplay = deadline;\nif (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(deadline)) {\n  const p = deadline.split('-');\n  deadlineDisplay = Number(p[2]) + ' ' + months[Number(p[1]) - 1] + ' ' + p[0];\n}\n\nconst out = {\n  json: {\n    form_ok: errors.length === 0,\n    form_error: errors.join(' '),\n    term: term,\n    staff_email: staffEmail,\n    min_percentage: pct,\n    deadline: deadline,\n    deadline_display: deadlineDisplay,\n    payment_instructions: paymentInstructions,\n    contact_details: contactDetails,\n    remind_again: remindAgain,\n    file_binary_key: binKeys.length ? binKeys[0] : '',\n  },\n};\nif (binKeys.length) out.binary = { Fee_Data: bin[binKeys[0]] };\nreturn [out];"
+      },
+      "id": "f4e83ee0-9f7d-4f16-a04b-a3c69b205b35",
+      "name": "Check Form Values",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Access denied.",
+        "completionMessage": "Access denied.",
+        "options": {}
+      },
+      "id": "7e1a749b-5712-4be6-8116-7f74d9ac7ff2",
+      "name": "Access Denied Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        416
+      ],
+      "webhookId": "7fb0271f-17ba-4b4c-a32f-204b1a3be6b3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.form_ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5f88bee1-17d2-48e1-8a2c-a33b37e6d462",
+      "name": "Form Values Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "Fee_Data",
+        "options": {
+          "enableBOM": true,
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "id": "48d4feda-f3b0-4ab8-b2ae-b2e9804d9b8d",
+      "name": "Read Fee Data",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Please correct the form",
+        "completionMessage": "={{ $json.form_error }} Nothing was saved and no email was sent. Please submit the form again.",
+        "options": {}
+      },
+      "id": "f51cc664-1e50-4848-ae91-a84cc8f0fbdf",
+      "name": "Invalid Form Values Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1168,
+        320
+      ],
+      "webhookId": "6c76b119-70f6-41c9-9e39-e9a266897d5a"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Check Form Values').first().json;\nconst pct = Number(cfg.min_percentage);\nconst NBSP = String.fromCharCode(160);\nconst TAB = String.fromCharCode(9);\nconst r2 = (x) => Math.round(x * 100) / 100;\nconst emailRe = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$/;\n\nfunction txt(v) {\n  if (v === undefined || v === null) return '';\n  return String(v).split(NBSP).join(' ').split(TAB).join(' ').trim();\n}\nfunction money(v) {\n  let s = txt(v);\n  s = s.replace(/rs[.]?/gi, '');\n  s = s.split('₹').join('').split(',').join('').split(' ').join('');\n  if (s === '') return null;\n  if (!/^-?[0-9]+([.][0-9]+)?$/.test(s) && !/^-?[.][0-9]+$/.test(s)) return NaN;\n  return r2(Number(s));\n}\nfunction normKey(k) {\n  return String(k).replace(/^[^A-Za-z0-9]+/, '').trim().toLowerCase().split(' ').join('_');\n}\n\nconst raw = $input.all().map((i) => i.json || {});\nconst rows = raw.map((r) => {\n  const n = {};\n  for (const k of Object.keys(r)) n[normKey(k)] = r[k];\n  return n;\n}).filter((r) => Object.keys(r).some((k) => txt(r[k]) !== ''));\n\nconst valid = [];\nconst invalid = [];\nconst firstSeen = {};\nlet duplicateCount = 0;\n\nrows.forEach((r, idx) => {\n  const line = idx + 2;\n  const student_id = txt(r.student_id);\n  const student_name = txt(r.student_name);\n  const class_name = txt(r.class_name);\n  const student_email = txt(r.student_email);\n  const totalRaw = txt(r.total_fee);\n  const paidRaw = txt(r.amount_paid);\n  const total_fee = money(r.total_fee);\n  const amount_paid = money(r.amount_paid);\n  const reasons = [];\n\n  if (student_id) {\n    const key = student_id.toUpperCase();\n    if (firstSeen[key] !== undefined) {\n      duplicateCount++;\n      invalid.push({ row: line, student_id, student_name, student_email, reasons: ['Duplicate student_id (first seen on row ' + firstSeen[key] + '); only the first row is kept'] });\n      return;\n    }\n    firstSeen[key] = line;\n  }\n\n  if (!student_id) reasons.push('student_id is empty');\n  if (!student_name) reasons.push('student_name is empty');\n  if (total_fee === null) reasons.push('total_fee is missing');\n  else if (Number.isNaN(total_fee)) reasons.push('total_fee \"' + totalRaw + '\" is not a number');\n  else if (!(total_fee > 0)) reasons.push('total_fee must be greater than 0');\n  if (amount_paid === null) reasons.push('amount_paid is missing');\n  else if (Number.isNaN(amount_paid)) reasons.push('amount_paid \"' + paidRaw + '\" is not a number');\n  else if (amount_paid < 0) reasons.push('amount_paid is negative');\n  if (reasons.length === 0 && amount_paid > total_fee) reasons.push('amount_paid is greater than total_fee');\n  if (!emailRe.test(student_email)) reasons.push('student_email \"' + student_email + '\" does not look like an email address');\n\n  if (reasons.length) {\n    invalid.push({ row: line, student_id, student_name, student_email, reasons });\n    return;\n  }\n\n  const paid_percentage = Math.round((amount_paid * 1000) / total_fee) / 10;\n  const required_amount = Math.ceil(Number(((total_fee * pct) / 100).toFixed(6)));\n  const shortfall = Math.max(0, r2(required_amount - amount_paid));\n  let fee_status;\n  let not_paid_at_all = false;\n  if (amount_paid === 0) { fee_status = 'Below Minimum'; not_paid_at_all = true; }\n  else if (amount_paid === total_fee) fee_status = 'Fully Paid';\n  else if (amount_paid >= required_amount) fee_status = 'Minimum Met';\n  else fee_status = 'Below Minimum';\n\n  valid.push({\n    term: cfg.term,\n    student_id, student_name, class_name, student_email,\n    total_fee, amount_paid, paid_percentage, required_amount, shortfall,\n    fee_status, not_paid_at_all,\n    alert_status: fee_status === 'Below Minimum' ? 'pending' : 'none',\n  });\n});\n\nif (valid.length === 0) {\n  throw new Error('No valid student rows were found in the uploaded CSV (' + rows.length + ' data rows, ' + invalid.length + ' invalid). Please check the file and the column names: student_id, student_name, class_name, student_email, total_fee, amount_paid.');\n}\n\nconst totalFee = r2(valid.reduce((s, r) => s + r.total_fee, 0));\nconst totalCollected = r2(valid.reduce((s, r) => s + r.amount_paid, 0));\nconst count = (st) => valid.filter((r) => r.fee_status === st).length;\nconst totals = {\n  rows_in_file: rows.length,\n  students_checked: valid.length,\n  total_fee: totalFee,\n  total_collected: totalCollected,\n  collection_percentage: totalFee > 0 ? Math.round((totalCollected * 1000) / totalFee) / 10 : 0,\n  fully_paid: count('Fully Paid'),\n  minimum_met: count('Minimum Met'),\n  below_minimum: count('Below Minimum'),\n  not_paid_at_all: valid.filter((r) => r.not_paid_at_all).length,\n  invalid_rows: invalid.length,\n  duplicate_rows: duplicateCount,\n  total_shortfall: r2(valid.reduce((s, r) => s + r.shortfall, 0)),\n};\n\nconst createdAt = $now.setZone('Asia/Kolkata').toISO();\nvalid.forEach((r) => { r.created_at = createdAt; });\n\nreturn [{ json: {\n  term: cfg.term,\n  min_percentage: pct,\n  deadline: cfg.deadline,\n  deadline_display: cfg.deadline_display,\n  staff_email: cfg.staff_email,\n  remind_again: cfg.remind_again,\n  valid_rows: valid,\n  invalid_rows: invalid,\n  totals,\n} }];"
+      },
+      "id": "da1a5ab7-7126-43da-85c1-f01d31879215",
+      "name": "Validate and Calculate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "valid_rows",
+        "options": {}
+      },
+      "id": "6c62bd9e-647b-4e86-900b-d871cb032d49",
+      "name": "Split Valid Students",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "96JX2DUINMH8pzmO",
+          "cachedResultName": "fee_records"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "term": "={{ $json.term }}",
+            "student_id": "={{ $json.student_id }}",
+            "student_name": "={{ $json.student_name }}",
+            "class_name": "={{ $json.class_name }}",
+            "student_email": "={{ $json.student_email }}",
+            "total_fee": "={{ $json.total_fee }}",
+            "amount_paid": "={{ $json.amount_paid }}",
+            "paid_percentage": "={{ $json.paid_percentage }}",
+            "required_amount": "={{ $json.required_amount }}",
+            "shortfall": "={{ $json.shortfall }}",
+            "fee_status": "={{ $json.fee_status }}",
+            "alert_status": "={{ $json.alert_status }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "term",
+              "displayName": "term",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_name",
+              "displayName": "student_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "class_name",
+              "displayName": "class_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_email",
+              "displayName": "student_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_fee",
+              "displayName": "total_fee",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_paid",
+              "displayName": "amount_paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paid_percentage",
+              "displayName": "paid_percentage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "required_amount",
+              "displayName": "required_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shortfall",
+              "displayName": "shortfall",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fee_status",
+              "displayName": "fee_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alert_status",
+              "displayName": "alert_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a9cec20-b8aa-46e6-acc7-65b167c8fd6c",
+      "name": "Save Fee Records",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "uPrCQ8FkVIn0w1OK",
+          "cachedResultName": "fee_alert_log"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "term",
+              "keyValue": "={{ $('Validate and Calculate').first().json.term }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "a5c7b51d-e45a-409b-956e-34483f8ba62c",
+      "name": "Get Alert Log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate and Calculate').first().json;\nconst t = v.totals;\nconst LF = String.fromCharCode(10);\nconst CR = String.fromCharCode(13);\nconst emailRe = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$/;\n\nfunction esc(s) {\n  return String(s === undefined || s === null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nfunction inr(n) {\n  const neg = n < 0;\n  const fixed = (Math.round(Math.abs(n) * 100) / 100).toFixed(2);\n  const parts = fixed.split('.');\n  let ip = parts[0];\n  const last3 = ip.slice(-3);\n  let rest = ip.slice(0, -3);\n  if (rest) rest = rest.replace(/[0-9](?=([0-9]{2})+$)/g, (m) => m + ',') + ',';\n  return (neg ? '-' : '') + '₹' + rest + last3 + (parts[1] === '00' ? '' : '.' + parts[1]);\n}\n\nconst logRows = $input.all().map((i) => i.json || {}).filter((r) => r.student_id !== undefined && r.student_id !== null && String(r.student_id).trim() !== '');\nconst reminded = new Set(logRows.filter((r) => String(r.term) === String(v.term)).map((r) => String(r.student_id).trim().toUpperCase()));\n\nconst below = v.valid_rows.filter((r) => r.fee_status === 'Below Minimum');\nconst already = below.filter((r) => reminded.has(r.student_id.toUpperCase()));\nconst willEmail = below.filter((r) => emailRe.test(r.student_email) && (v.remind_again || !reminded.has(r.student_id.toUpperCase())));\n\nconst th = 'style=\"border:1px solid #ccc;padding:6px;background:#f2f2f2;text-align:left\"';\nconst td = 'style=\"border:1px solid #ccc;padding:6px\"';\nconst tdr = 'style=\"border:1px solid #ccc;padding:6px;text-align:right\"';\nconst h = [];\nh.push('<h2>Fee reminders for ' + esc(v.term) + '</h2>');\nh.push('<p>Minimum payment required: <b>' + v.min_percentage + '%</b> of the total fee by <b>' + esc(v.deadline_display) + '</b>.</p>');\nh.push('<h3>Summary</h3><table style=\"border-collapse:collapse\">');\nconst sumRows = [\n  ['Students checked', t.students_checked],\n  ['Fully paid', t.fully_paid],\n  ['Minimum met', t.minimum_met],\n  ['Below minimum', t.below_minimum + ' (of which ' + t.not_paid_at_all + ' have paid nothing)'],\n  ['Invalid rows', t.invalid_rows],\n  ['Total fee', inr(t.total_fee)],\n  ['Total collected', inr(t.total_collected)],\n  ['Collection percentage', t.collection_percentage + '%'],\n];\nsumRows.forEach((r) => h.push('<tr><td ' + td + '>' + r[0] + '</td><td ' + td + '><b>' + esc(r[1]) + '</b></td></tr>'));\nh.push('</table>');\n\nh.push('<h3>Students below the minimum (' + below.length + ')</h3>');\nif (below.length === 0) {\n  h.push('<p>No student is below the minimum payment. No reminder emails will be sent.</p>');\n} else {\n  h.push('<p>Rows in <span style=\"color:#c00;font-weight:bold\">red</span> have paid nothing so far.</p>');\n  h.push('<table style=\"border-collapse:collapse\"><tr><th ' + th + '>ID</th><th ' + th + '>Name</th><th ' + th + '>Class</th><th ' + th + '>Student email</th><th ' + th + '>Total fee</th><th ' + th + '>Amount paid</th><th ' + th + '>Paid %</th><th ' + th + '>Amount needed to reach minimum</th></tr>');\n  below.forEach((r) => {\n    const style = r.not_paid_at_all ? ' style=\"color:#c00;background:#fdecea;font-weight:bold\"' : '';\n    const skipNote = (!v.remind_again && reminded.has(r.student_id.toUpperCase())) ? ' (already reminded - will be skipped)' : '';\n    h.push('<tr' + style + '><td ' + td + '>' + esc(r.student_id) + '</td><td ' + td + '>' + esc(r.student_name) + esc(skipNote) + '</td><td ' + td + '>' + esc(r.class_name) + '</td><td ' + td + '>' + esc(r.student_email) + '</td><td ' + tdr + '>' + inr(r.total_fee) + '</td><td ' + tdr + '>' + inr(r.amount_paid) + '</td><td ' + tdr + '>' + r.paid_percentage + '%</td><td ' + tdr + '>' + inr(r.shortfall) + '</td></tr>');\n  });\n  h.push('</table>');\n}\n\nh.push('<h3>Invalid rows (' + v.invalid_rows.length + ') - not saved, never emailed</h3>');\nif (v.invalid_rows.length === 0) h.push('<p>None.</p>');\nelse {\n  h.push('<ul>');\n  v.invalid_rows.forEach((r) => h.push('<li>Row ' + r.row + (r.student_id ? ' (' + esc(r.student_id) + (r.student_name ? ', ' + esc(r.student_name) : '') + ')' : '') + ': ' + esc(r.reasons.join('; ')) + '</li>'));\n  h.push('</ul>');\n}\n\nh.push('<h3>Already reminded for this term (' + already.length + ')</h3>');\nif (already.length === 0) h.push('<p>None.</p>');\nelse {\n  h.push(v.remind_again ? '<p>You chose <b>Yes</b> for reminding again, so these students WILL be emailed again:</p>' : '<p>These students were already reminded for this term and will be <b>skipped</b>:</p>');\n  h.push('<ul>');\n  already.forEach((r) => h.push('<li>' + esc(r.student_id) + ' - ' + esc(r.student_name) + ' (' + esc(r.class_name) + ')</li>'));\n  h.push('</ul>');\n}\n\nh.push('<p><b>Students who will be emailed if you approve: ' + willEmail.length + '</b></p>');\nh.push('<p>Approve to email each student listed above. Disapprove to cancel. No email is sent to any student without your approval.</p>');\n\nreturn [{ json: {\n  term: v.term,\n  staff_email: v.staff_email,\n  subject: 'Approval needed: Fee reminders for ' + v.term,\n  approval_html: h.join(LF),\n  below_count: below.length,\n  already_reminded_count: already.length,\n  will_email_count: willEmail.length,\n} }];"
+      },
+      "id": "8ef32107-06a1-48f5-b7fc-cc3c76db6364",
+      "name": "Build Approval List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.staff_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.approval_html }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "disapproveLabel": "Disapprove"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "012e793a-f8c0-43d5-9fd7-924bfb5557bf",
+      "name": "Send List to Staff for Approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3344,
+        80
+      ],
+      "webhookId": "002558a3-06ee-4431-aa1c-5f7d08843149",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5fe73809-131c-4e3b-b3f6-da17c6c5f43f",
+      "name": "Staff Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3568,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate and Calculate').first().json;\nconst cfg = $('Check Form Values').first().json;\nconst LF = String.fromCharCode(10);\nconst CR = String.fromCharCode(13);\nconst emailRe = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$/;\n\nfunction esc(s) {\n  return String(s === undefined || s === null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nfunction multiline(s) { return esc(String(s).split(CR).join('')).split(LF).join('<br>'); }\nfunction inr(n) {\n  const neg = n < 0;\n  const fixed = (Math.round(Math.abs(n) * 100) / 100).toFixed(2);\n  const parts = fixed.split('.');\n  const ip = parts[0];\n  const last3 = ip.slice(-3);\n  let rest = ip.slice(0, -3);\n  if (rest) rest = rest.replace(/[0-9](?=([0-9]{2})+$)/g, (m) => m + ',') + ',';\n  return (neg ? '-' : '') + '₹' + rest + last3 + (parts[1] === '00' ? '' : '.' + parts[1]);\n}\n\nconst logRows = $('Get Alert Log').all().map((i) => i.json || {}).filter((r) => r.student_id !== undefined && r.student_id !== null && String(r.student_id).trim() !== '');\nconst reminded = new Set(logRows.filter((r) => String(r.term) === String(v.term)).map((r) => String(r.student_id).trim().toUpperCase()));\n\nconst below = v.valid_rows.filter((r) => r.fee_status === 'Below Minimum' && emailRe.test(r.student_email));\nconst skipped = v.remind_again ? [] : below.filter((r) => reminded.has(r.student_id.toUpperCase()));\nconst selected = below.filter((r) => v.remind_again || !reminded.has(r.student_id.toUpperCase()));\n\nconst td = 'style=\"border:1px solid #ddd;padding:6px\"';\nconst tdr = 'style=\"border:1px solid #ddd;padding:6px;text-align:right\"';\n\nconst items = selected.map((r) => {\n  const b = [];\n  b.push('<div style=\"font-family:Arial,sans-serif;font-size:14px;color:#222;line-height:1.5\">');\n  b.push('<p>Dear ' + esc(r.student_name) + ',</p>');\n  b.push('<p>We hope you are doing well. Our records show that the fee paid so far for ' + esc(v.term) + ' is below the minimum payment of ' + v.min_percentage + '% that is required by ' + esc(cfg.deadline_display) + '.</p>');\n  if (r.not_paid_at_all) b.push('<p>We have not yet received any payment for ' + esc(v.term) + '.</p>');\n  b.push('<table style=\"border-collapse:collapse;margin:8px 0\">');\n  b.push('<tr><td ' + td + '>Total fee</td><td ' + tdr + '>' + inr(r.total_fee) + '</td></tr>');\n  b.push('<tr><td ' + td + '>Amount paid</td><td ' + tdr + '>' + inr(r.amount_paid) + '</td></tr>');\n  if (!r.not_paid_at_all) b.push('<tr><td ' + td + '>Paid percentage</td><td ' + tdr + '>' + r.paid_percentage + '%</td></tr>');\n  b.push('<tr><td ' + td + '>Minimum amount required (' + v.min_percentage + '%)</td><td ' + tdr + '>' + inr(r.required_amount) + '</td></tr>');\n  b.push('<tr><td ' + td + '><b>Amount still needed to reach the minimum</b></td><td ' + tdr + '><b>' + inr(r.shortfall) + '</b></td></tr>');\n  b.push('</table>');\n  b.push('<p><b>How to pay:</b><br>' + multiline(cfg.payment_instructions) + '</p>');\n  b.push('<p>If you have already paid, please share your payment receipt with the office so we can update our records.<br>' + multiline(cfg.contact_details) + '</p>');\n  b.push('<p>If you are facing any difficulty, please contact the office to discuss.</p>');\n  b.push('<p>Thank you for your cooperation.<br>Accounts Office</p>');\n  b.push('</div>');\n  return { json: {\n    no_students: false,\n    term: v.term,\n    student_id: r.student_id,\n    student_name: r.student_name,\n    class_name: r.class_name,\n    student_email: r.student_email,\n    shortfall: r.shortfall,\n    not_paid_at_all: r.not_paid_at_all,\n    subject: 'Fee payment reminder: ' + v.term,\n    email_html: b.join(LF),\n    skipped_count: skipped.length,\n  } };\n});\n\nif (items.length === 0) return [{ json: { no_students: true, term: v.term, skipped_count: skipped.length } }];\nreturn items;"
+      },
+      "id": "872eb354-272e-4405-a7a1-44f20c33fddf",
+      "name": "Select Students to Remind",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3792,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Build Approval List').first().json.staff_email }}",
+        "subject": "={{ 'Cancelled: Fee reminders for ' + $('Build Approval List').first().json.term }}",
+        "message": "<p>No emails were sent to students. The records are saved.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "11a56996-57c9-4e1c-b5c1-7d7eab5431db",
+      "name": "Cancelled Notice",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3792,
+        176
+      ],
+      "webhookId": "ce6a39e5-b76e-46d2-aa6b-a1b705c2891e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Cancelled",
+        "completionMessage": "The list was disapproved. No emails were sent to students. The records are saved.",
+        "options": {}
+      },
+      "id": "e1d0a02c-613e-4485-bef6-a6ff31162ec8",
+      "name": "Cancelled Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        4016,
+        176
+      ],
+      "webhookId": "0e5811e0-f499-4648-827d-9f764f6480b4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.no_students }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "id": "7dd01a64-a298-420b-8797-9ff8181b8d9a"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e8209762-9c8d-48d6-9686-821cece49701",
+      "name": "Any Students to Remind?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4512,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b0c31594-e27a-4d02-8183-d86cc1bf7ff6",
+      "name": "Each Student",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4736,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const v = $('Validate and Calculate').first().json;\nconst t = v.totals;\nconst LF = String.fromCharCode(10);\nconst sel = $('Select Students to Remind').all().map((i) => i.json);\nconst skippedCount = sel.length ? Number(sel[0].skipped_count || 0) : 0;\n\nfunction esc(s) {\n  return String(s === undefined || s === null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nfunction inr(n) {\n  const neg = n < 0;\n  const fixed = (Math.round(Math.abs(n) * 100) / 100).toFixed(2);\n  const parts = fixed.split('.');\n  const ip = parts[0];\n  const last3 = ip.slice(-3);\n  let rest = ip.slice(0, -3);\n  if (rest) rest = rest.replace(/[0-9](?=([0-9]{2})+$)/g, (m) => m + ',') + ',';\n  return (neg ? '-' : '') + '₹' + rest + last3 + (parts[1] === '00' ? '' : '.' + parts[1]);\n}\n\nconst results = $input.all().map((i) => i.json || {}).filter((r) => r.send_status === 'sent' || r.send_status === 'failed');\nconst sent = results.filter((r) => r.send_status === 'sent');\nconst failed = results.filter((r) => r.send_status === 'failed');\nconst sentShortfall = Math.round(sent.reduce((s, r) => s + Number(r.shortfall || 0), 0) * 100) / 100;\nconst sentIds = new Set(sent.map((r) => String(r.student_id).toUpperCase()));\nconst notPaid = v.valid_rows.filter((r) => r.not_paid_at_all);\n\nconst td = 'style=\"border:1px solid #ccc;padding:6px\"';\nconst h = [];\nh.push('<h2>Fee reminder report: ' + esc(v.term) + '</h2>');\nh.push('<p>The list was approved. Minimum payment: ' + v.min_percentage + '% by ' + esc(v.deadline_display) + '.</p>');\nh.push('<table style=\"border-collapse:collapse\">');\n[\n  ['Students checked', t.students_checked],\n  ['Reminders sent', sent.length],\n  ['Skipped (already reminded this term)', skippedCount],\n  ['Invalid rows', t.invalid_rows],\n  ['Failed to send', failed.length],\n  ['Total fee', inr(t.total_fee)],\n  ['Total collected', inr(t.total_collected)],\n  ['Collection percentage', t.collection_percentage + '%'],\n  ['Total amount still needed to reach the minimum (students reminded)', inr(sentShortfall)],\n].forEach((r) => h.push('<tr><td ' + td + '>' + r[0] + '</td><td ' + td + '><b>' + esc(r[1]) + '</b></td></tr>'));\nh.push('</table>');\n\nif (failed.length) {\n  h.push('<h3>Failed to send (' + failed.length + ')</h3><ul>');\n  failed.forEach((r) => h.push('<li>' + esc(r.student_id) + ' - ' + esc(r.student_name) + ' (' + esc(r.student_email) + '): ' + esc(r.error) + '</li>'));\n  h.push('</ul>');\n}\n\nh.push('<h3>Students who have paid nothing (' + notPaid.length + ') - please follow up personally</h3>');\nif (notPaid.length === 0) h.push('<p>None.</p>');\nelse {\n  h.push('<ul>');\n  notPaid.forEach((r) => h.push('<li>' + esc(r.student_id) + ' - ' + esc(r.student_name) + ' (' + esc(r.class_name) + ', ' + esc(r.student_email) + '), total fee ' + inr(r.total_fee) + ', minimum needed ' + inr(r.required_amount) + (sentIds.has(String(r.student_id).toUpperCase()) ? ' - reminder sent' : ' - no reminder sent in this run') + '</li>'));\n  h.push('</ul>');\n}\n\nreturn [{ json: {\n  staff_email: v.staff_email,\n  subject: 'Fee reminder report: ' + v.term,\n  report_html: h.join(LF),\n  sent_count: sent.length,\n  failed_count: failed.length,\n  skipped_count: skippedCount,\n} }];"
+      },
+      "id": "b65740fc-2359-49d7-ba65-a8358fe150f7",
+      "name": "Build Final Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4960,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.student_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.email_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8b283cd2-f6ac-46ef-b1b7-b705f3dd66df",
+      "name": "Email Student",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4960,
+        320
+      ],
+      "webhookId": "d29c609a-6599-47b1-a5db-e158e11ec66c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "uPrCQ8FkVIn0w1OK",
+          "cachedResultName": "fee_alert_log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "term": "={{ $('Each Student').first().json.term }}",
+            "student_id": "={{ $('Each Student').first().json.student_id }}",
+            "student_email": "={{ $('Each Student').first().json.student_email }}",
+            "shortfall": "={{ $('Each Student').first().json.shortfall }}",
+            "sent_at": "={{ $now.setZone('Asia/Kolkata').toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "term",
+              "displayName": "term",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_email",
+              "displayName": "student_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shortfall",
+              "displayName": "shortfall",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d3447d3-430d-4d10-9d7c-d37612b6fc16",
+      "name": "Log Reminder",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5184,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "96JX2DUINMH8pzmO",
+          "cachedResultName": "fee_records"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "term",
+              "keyValue": "={{ $('Each Student').first().json.term }}"
+            },
+            {
+              "keyName": "student_id",
+              "keyValue": "={{ $('Each Student').first().json.student_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "alert_status": "sent"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "alert_status",
+              "displayName": "alert_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f555685d-7dc6-4f6e-b8af-b6c6696d647d",
+      "name": "Update Record Status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5344,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ms1",
+              "name": "student_id",
+              "value": "={{ $('Each Student').first().json.student_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ms2",
+              "name": "student_name",
+              "value": "={{ $('Each Student').first().json.student_name }}",
+              "type": "string"
+            },
+            {
+              "id": "ms3",
+              "name": "class_name",
+              "value": "={{ $('Each Student').first().json.class_name }}",
+              "type": "string"
+            },
+            {
+              "id": "ms4",
+              "name": "student_email",
+              "value": "={{ $('Each Student').first().json.student_email }}",
+              "type": "string"
+            },
+            {
+              "id": "ms5",
+              "name": "shortfall",
+              "value": "={{ $('Each Student').first().json.shortfall }}",
+              "type": "number"
+            },
+            {
+              "id": "ms6",
+              "name": "send_status",
+              "value": "sent",
+              "type": "string"
+            },
+            {
+              "id": "ms7",
+              "name": "error",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2df8f00-7e37-4503-bc8c-b84a81038bae",
+      "name": "Mark Sent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5632,
+        224
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "a33babc6-9841-4ff4-940a-02ccf4abbcf5",
+      "name": "Wait 2 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        5856,
+        400
+      ],
+      "webhookId": "27cc284f-c1b4-480f-a3af-e81735325667"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mf1",
+              "name": "student_id",
+              "value": "={{ $('Each Student').first().json.student_id }}",
+              "type": "string"
+            },
+            {
+              "id": "mf2",
+              "name": "student_name",
+              "value": "={{ $('Each Student').first().json.student_name }}",
+              "type": "string"
+            },
+            {
+              "id": "mf3",
+              "name": "class_name",
+              "value": "={{ $('Each Student').first().json.class_name }}",
+              "type": "string"
+            },
+            {
+              "id": "mf4",
+              "name": "student_email",
+              "value": "={{ $('Each Student').first().json.student_email }}",
+              "type": "string"
+            },
+            {
+              "id": "mf5",
+              "name": "shortfall",
+              "value": "={{ $('Each Student').first().json.shortfall }}",
+              "type": "number"
+            },
+            {
+              "id": "mf6",
+              "name": "send_status",
+              "value": "failed",
+              "type": "string"
+            },
+            {
+              "id": "mf7",
+              "name": "error",
+              "value": "={{ typeof $json.error === 'object' && $json.error ? ($json.error.message || JSON.stringify($json.error)) : String($json.error || 'Unknown error') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "85c73359-e190-4ccb-be7b-1e7a4699b933",
+      "name": "Mark Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5632,
+        416
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.staff_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.report_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1b569ea0-242c-4b9a-a4e9-991e79649752",
+      "name": "Email Staff Final Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5488,
+        128
+      ],
+      "webhookId": "a975a2e3-72d3-4e49-92c0-b700f489588c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Finished",
+        "completionMessage": "=Finished. The list was approved and {{ $('Build Final Report').first().json.sent_count }} students were emailed. A report was sent to the staff member.",
+        "options": {}
+      },
+      "id": "8b45e0a6-8982-46d7-87c6-e7cd603a723f",
+      "name": "Done",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        5712,
+        128
+      ],
+      "webhookId": "d141d8d3-7eb9-44dd-8f98-4bbd0c777e6b"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Fee Alert Page": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Access Code Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access Code Correct?": {
+      "main": [
+        [
+          {
+            "node": "Check Form Values",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Access Denied Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Form Values": {
+      "main": [
+        [
+          {
+            "node": "Form Values Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form Values Valid?": {
+      "main": [
+        [
+          {
+            "node": "Read Fee Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Form Values Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Fee Data": {
+      "main": [
+        [
+          {
+            "node": "Validate and Calculate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Calculate": {
+      "main": [
+        [
+          {
+            "node": "Split Valid Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Valid Students": {
+      "main": [
+        [
+          {
+            "node": "Save Fee Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Fee Records": {
+      "main": [
+        [
+          {
+            "node": "Get Alert Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alert Log": {
+      "main": [
+        [
+          {
+            "node": "Build Approval List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Approval List": {
+      "main": [
+        [
+          {
+            "node": "Send List to Staff for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send List to Staff for Approval": {
+      "main": [
+        [
+          {
+            "node": "Staff Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Staff Approved?": {
+      "main": [
+        [
+          {
+            "node": "Select Students to Remind",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancelled Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Students to Remind": {
+      "main": [
+        [
+          {
+            "node": "Any Students to Remind?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancelled Notice": {
+      "main": [
+        [
+          {
+            "node": "Cancelled Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Students to Remind?": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Student": {
+      "main": [
+        [
+          {
+            "node": "Build Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Report": {
+      "main": [
+        [
+          {
+            "node": "Email Staff Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Student": {
+      "main": [
+        [
+          {
+            "node": "Log Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Reminder": {
+      "main": [
+        [
+          {
+            "node": "Update Record Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Record Status": {
+      "main": [
+        [
+          {
+            "node": "Mark Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sent": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Staff Final Report": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata"
+  },
+  "versionId": "b3bd88eb-4610-49d3-9d68-a0aed9e76d3c",
+  "meta": {
+    "instanceId": "4b85212cf04a617aa4cd05e4ac4e2a29031f95a2b483036b3b667f1f39f504c1"
+  },
+  "nodeGroups": [
+    {
+      "id": "26ebf0e3-a7c6-4c2a-b7ee-c2cbfecdaadf",
+      "name": "Check staff access",
+      "nodeIds": [
+        "d7945f30-e7c0-4c21-9e3d-9444c497840e",
+        "502271cd-fb29-48b7-852b-8ba4ac257765",
+        "7e1a749b-5712-4be6-8116-7f74d9ac7ff2",
+        "f4e83ee0-9f7d-4f16-a04b-a3c69b205b35",
+        "5f88bee1-17d2-48e1-8a2c-a33b37e6d462",
+        "f51cc664-1e50-4848-ae91-a84cc8f0fbdf",
+        "48d4feda-f3b0-4ab8-b2ae-b2e9804d9b8d"
+      ],
+      "description": "Checks the access code, the minimum percentage and the deadline; shows a clear message and stops if anything is wrong"
+    },
+    {
+      "id": "ac2568f0-40e3-4c8d-972b-4ad0111f2df2",
+      "name": "Calculate fee status",
+      "nodeIds": [
+        "da1a5ab7-7126-43da-85c1-f01d31879215",
+        "6c62bd9e-647b-4e86-900b-d871cb032d49",
+        "4a9cec20-b8aa-46e6-acc7-65b167c8fd6c",
+        "a5c7b51d-e45a-409b-956e-34483f8ba62c",
+        "8ef32107-06a1-48f5-b7fc-cc3c76db6364"
+      ],
+      "description": "Reads the CSV, flags invalid rows, works out each student's shortfall and saves the records"
+    },
+    {
+      "id": "59d0932f-69f4-4d4b-ab24-6bc332864b3a",
+      "name": "Get staff approval",
+      "nodeIds": [
+        "012e793a-f8c0-43d5-9fd7-924bfb5557bf",
+        "5fe73809-131c-4e3b-b3f6-da17c6c5f43f",
+        "11a56996-57c9-4e1c-b5c1-7d7eab5431db",
+        "e1d0a02c-613e-4485-bef6-a6ff31162ec8",
+        "872eb354-272e-4405-a7a1-44f20c33fddf"
+      ],
+      "description": "Emails the below-minimum list to staff and waits; a disapproval sends a cancel notice and stops"
+    },
+    {
+      "id": "2a4e3d44-8ce3-4651-b2fe-59aa2e53c4b0",
+      "name": "Remind each student",
+      "nodeIds": [
+        "e8209762-9c8d-48d6-9686-821cece49701",
+        "b0c31594-e27a-4d02-8183-d86cc1bf7ff6",
+        "8b283cd2-f6ac-46ef-b1b7-b705f3dd66df",
+        "4d3447d3-430d-4d10-9d7c-d37612b6fc16",
+        "f555685d-7dc6-4f6e-b8af-b6c6696d647d",
+        "d2df8f00-7e37-4503-bc8c-b84a81038bae",
+        "85c73359-e190-4ccb-be7b-1e7a4699b933",
+        "a33babc6-9841-4ff4-940a-02ccf4abbcf5",
+        "b65740fc-2359-49d7-ba65-a8358fe150f7"
+      ],
+      "description": "After approval, emails each eligible student their own numbers, logs it and builds the summary"
+    },
+    {
+      "id": "d4feccde-654d-4e46-9162-717d8954b07c",
+      "name": "Report to staff",
+      "nodeIds": [
+        "1b569ea0-242c-4b9a-a4e9-991e79649752",
+        "8b45e0a6-8982-46d7-87c6-e7cd603a723f"
+      ],
+      "description": "Sends the final counts and the paid-nothing list to staff, then shows the finished page"
+    }
+  ],
+  "id": "d2667ZLKwKBD2ruc",
+  "tags": []
+}

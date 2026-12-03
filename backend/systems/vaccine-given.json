@@ -1,0 +1,287 @@
+{
+  "id": "vaccine-given",
+  "name": "Record a Vaccine Given",
+  "description": "Clinic staff: record a vaccine so reminders stop and the parent is thanked.",
+  "group": "Child Vaccination Reminders",
+  "accent": "#6d28d9",
+  "order": 5,
+  "envPrefix": "N8N_VACCINE_GIVEN",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms with: \"Recorded. The parent will be emailed.\""
+  },
+  "inputs": [
+    {
+      "name": "parent_email",
+      "label": "Parent Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "Email used at registration"
+    },
+    {
+      "name": "child_name",
+      "label": "Child Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "Child name as registered"
+    },
+    {
+      "name": "vaccine",
+      "label": "Vaccine",
+      "type": "select",
+      "required": true,
+      "formField": "field-2",
+      "options": [
+        {
+          "label": "BCG vaccine",
+          "value": "BCG vaccine"
+        },
+        {
+          "label": "Hepatitis B birth dose",
+          "value": "Hepatitis B birth dose"
+        },
+        {
+          "label": "OPV 0 (oral polio)",
+          "value": "OPV 0 (oral polio)"
+        },
+        {
+          "label": "Six-week vaccines",
+          "value": "Six-week vaccines"
+        },
+        {
+          "label": "Ten-week vaccines",
+          "value": "Ten-week vaccines"
+        },
+        {
+          "label": "Fourteen-week vaccines",
+          "value": "Fourteen-week vaccines"
+        },
+        {
+          "label": "Measles-Rubella dose 1",
+          "value": "Measles-Rubella dose 1"
+        },
+        {
+          "label": "Boosters and Measles-Rubella dose 2",
+          "value": "Boosters and Measles-Rubella dose 2"
+        }
+      ]
+    },
+    {
+      "name": "date_given",
+      "label": "Date Given",
+      "type": "date",
+      "required": true,
+      "formField": "field-3"
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/child-vaccination-reminders.json",
+    "workflowName": "Child Vaccination Reminders",
+    "workflowId": "aJVJ84yRRi0vD2AD",
+    "active": false,
+    "triggerNode": "Vaccine Given",
+    "productionPath": "/form/vaccine-given",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.750Z"
+  },
+  "icon": "syringe",
+  "about": {
+    "summary": "For clinic staff: records that a child received a vaccine and emails the parent a thank-you with the next one due.",
+    "steps": [
+      "You enter the parent's email, the child's name, the vaccine and the date it was given.",
+      "The workflow finds that child's pending record for the vaccine.",
+      "If found, it is marked as given, and the parent is emailed a thank-you with the next vaccine due (or a note that the schedule is complete).",
+      "If no matching record is found, the clinic is emailed \"Vaccine record not found\"."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Child Registration",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "other": true
+      },
+      {
+        "name": "Build Vaccine Rows",
+        "kind": "code",
+        "x": 272,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Save Vaccinations",
+        "kind": "table",
+        "x": 496,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Email Parent: Vaccine Calendar",
+        "kind": "email",
+        "x": 720,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Daily Check",
+        "kind": "schedule",
+        "x": 0,
+        "y": 224,
+        "other": true
+      },
+      {
+        "name": "Get Pending Vaccinations",
+        "kind": "table",
+        "x": 272,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Find Reminders Due",
+        "kind": "code",
+        "x": 496,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Parent: Reminder",
+        "kind": "email",
+        "x": 720,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Mark Reminded",
+        "kind": "table",
+        "x": 944,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Vaccine Given",
+        "kind": "form",
+        "x": 0,
+        "y": 448,
+        "start": true
+      },
+      {
+        "name": "Find Vaccination",
+        "kind": "table",
+        "x": 272,
+        "y": 672
+      },
+      {
+        "name": "Vaccination Found?",
+        "kind": "condition",
+        "x": 496,
+        "y": 672
+      },
+      {
+        "name": "Mark As Given",
+        "kind": "table",
+        "x": 720,
+        "y": 576
+      },
+      {
+        "name": "Get Child Pending Vaccines",
+        "kind": "table",
+        "x": 944,
+        "y": 576
+      },
+      {
+        "name": "Build Thank You",
+        "kind": "code",
+        "x": 1168,
+        "y": 576
+      },
+      {
+        "name": "Email Parent: Thank You",
+        "kind": "email",
+        "x": 1392,
+        "y": 576
+      },
+      {
+        "name": "Email Clinic: Record Not Found",
+        "kind": "email",
+        "x": 720,
+        "y": 768
+      }
+    ],
+    "edges": [
+      {
+        "from": "Child Registration",
+        "to": "Build Vaccine Rows"
+      },
+      {
+        "from": "Build Vaccine Rows",
+        "to": "Save Vaccinations"
+      },
+      {
+        "from": "Save Vaccinations",
+        "to": "Email Parent: Vaccine Calendar"
+      },
+      {
+        "from": "Daily Check",
+        "to": "Get Pending Vaccinations"
+      },
+      {
+        "from": "Get Pending Vaccinations",
+        "to": "Find Reminders Due"
+      },
+      {
+        "from": "Find Reminders Due",
+        "to": "Email Parent: Reminder"
+      },
+      {
+        "from": "Email Parent: Reminder",
+        "to": "Mark Reminded"
+      },
+      {
+        "from": "Vaccine Given",
+        "to": "Find Vaccination"
+      },
+      {
+        "from": "Find Vaccination",
+        "to": "Vaccination Found?"
+      },
+      {
+        "from": "Vaccination Found?",
+        "to": "Mark As Given",
+        "label": "yes"
+      },
+      {
+        "from": "Vaccination Found?",
+        "to": "Email Clinic: Record Not Found",
+        "label": "no"
+      },
+      {
+        "from": "Mark As Given",
+        "to": "Get Child Pending Vaccines"
+      },
+      {
+        "from": "Get Child Pending Vaccines",
+        "to": "Build Thank You"
+      },
+      {
+        "from": "Build Thank You",
+        "to": "Email Parent: Thank You"
+      }
+    ]
+  },
+  "form": {
+    "path": "vaccine-given",
+    "submittedText": "Recorded. The parent will be emailed.",
+    "buttonLabel": "Record vaccine",
+    "multiStep": false
+  }
+}

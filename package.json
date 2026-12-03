@@ -1,0 +1,25 @@
+{
+  "name": "n8n-workflow-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One dashboard that runs several existing n8n workflows through their production webhooks. No database.",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w backend",
+    "analyze": "node tools/analyze-workflow.mjs",
+    "hash-password": "node backend/scripts/hash-password.js",
+    "gen-secret": "node backend/scripts/hash-password.js --secret",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20.3"
+  }
+}

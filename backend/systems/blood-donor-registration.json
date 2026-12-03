@@ -1,0 +1,250 @@
+{
+  "id": "blood-donor-registration",
+  "name": "Blood Donor Registration",
+  "description": "Register once. You will be emailed when a patient in your city needs your blood group.",
+  "group": "Blood Donor Matching",
+  "accent": "#be123c",
+  "order": 2,
+  "envPrefix": "N8N_BLOOD_DONOR_REGISTRATION",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms with: \"Thank you for registering as a blood donor. We will email you when your blood group is needed.\""
+  },
+  "inputs": [
+    {
+      "name": "full_name",
+      "label": "Full Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "Full name"
+    },
+    {
+      "name": "phone",
+      "label": "Phone Number",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "10-digit mobile number"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2",
+      "placeholder": "name@example.com"
+    },
+    {
+      "name": "blood_group",
+      "label": "Blood Group",
+      "type": "select",
+      "required": true,
+      "formField": "field-3",
+      "options": [
+        {
+          "label": "A+",
+          "value": "A+"
+        },
+        {
+          "label": "A-",
+          "value": "A-"
+        },
+        {
+          "label": "B+",
+          "value": "B+"
+        },
+        {
+          "label": "B-",
+          "value": "B-"
+        },
+        {
+          "label": "AB+",
+          "value": "AB+"
+        },
+        {
+          "label": "AB-",
+          "value": "AB-"
+        },
+        {
+          "label": "O+",
+          "value": "O+"
+        },
+        {
+          "label": "O-",
+          "value": "O-"
+        }
+      ]
+    },
+    {
+      "name": "city",
+      "label": "City",
+      "type": "text",
+      "required": true,
+      "formField": "field-4",
+      "placeholder": "City where you live"
+    },
+    {
+      "name": "last_donation_date",
+      "label": "Last Donation Date",
+      "type": "date",
+      "required": false,
+      "formField": "field-5"
+    },
+    {
+      "name": "consent",
+      "label": "Consent",
+      "type": "multiselect",
+      "required": true,
+      "formField": "field-6",
+      "options": [
+        {
+          "label": "I agree to be contacted by email when my blood group is needed",
+          "value": "I agree to be contacted by email when my blood group is needed"
+        }
+      ],
+      "asArray": true
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/blood-donor-matching.json",
+    "workflowName": "Blood Donor Matching",
+    "workflowId": "P36xhC2JMsNqmgLm",
+    "active": true,
+    "triggerNode": "Donor Registration",
+    "productionPath": "/form/blood-donor-registration",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.739Z"
+  },
+  "icon": "droplet",
+  "about": {
+    "summary": "Adds a volunteer to the blood donor list, so they can be emailed when their blood group is needed in their city.",
+    "steps": [
+      "You enter the donor's name, phone, email, blood group, city, last donation date (optional) and give consent.",
+      "The donor is saved in the blood donors table.",
+      "You see a thank-you message. No email is sent at registration.",
+      "Later, when a blood request is made for the same blood group and city, this donor can be emailed (see \"Blood Request\")."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Donor Registration",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Save Donor",
+        "kind": "table",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Blood Request",
+        "kind": "form",
+        "x": 0,
+        "y": 320,
+        "other": true
+      },
+      {
+        "name": "Save Request",
+        "kind": "table",
+        "x": 224,
+        "y": 320,
+        "other": true
+      },
+      {
+        "name": "Get Donors by Blood Group",
+        "kind": "table",
+        "x": 496,
+        "y": 448,
+        "other": true
+      },
+      {
+        "name": "Find Eligible Donors",
+        "kind": "code",
+        "x": 720,
+        "y": 448,
+        "other": true
+      },
+      {
+        "name": "Donors Found?",
+        "kind": "condition",
+        "x": 976,
+        "y": 320,
+        "other": true
+      },
+      {
+        "name": "Email Donor",
+        "kind": "email",
+        "x": 1248,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Hospital: Donors Contacted",
+        "kind": "email",
+        "x": 1472,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Hospital: No Donors Found",
+        "kind": "email",
+        "x": 1360,
+        "y": 416,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Donor Registration",
+        "to": "Save Donor"
+      },
+      {
+        "from": "Blood Request",
+        "to": "Save Request"
+      },
+      {
+        "from": "Save Request",
+        "to": "Get Donors by Blood Group"
+      },
+      {
+        "from": "Get Donors by Blood Group",
+        "to": "Find Eligible Donors"
+      },
+      {
+        "from": "Find Eligible Donors",
+        "to": "Donors Found?"
+      },
+      {
+        "from": "Donors Found?",
+        "to": "Email Donor",
+        "label": "yes"
+      },
+      {
+        "from": "Donors Found?",
+        "to": "Email Hospital: No Donors Found",
+        "label": "no"
+      },
+      {
+        "from": "Email Donor",
+        "to": "Email Hospital: Donors Contacted"
+      }
+    ]
+  },
+  "form": {
+    "path": "blood-donor-registration",
+    "submittedText": "Thank you for registering as a blood donor. We will email you when your blood group is needed.",
+    "buttonLabel": "Register as donor",
+    "multiStep": false
+  }
+}

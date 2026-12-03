@@ -1,0 +1,333 @@
+{
+  "id": "visitor-pass-and-visiting-hours-decision-link",
+  "name": "Visitor Pass and Visiting Hours",
+  "description": "Runs the n8n workflow \"Visitor Pass and Visiting Hours\".",
+  "group": "Visitor Pass and Visiting Hours",
+  "accent": "#14b8a6",
+  "order": 7,
+  "envPrefix": "N8N_VISITOR_PASS_AND_VISITING_HOURS_DECISION_LINK",
+  "needsAnalysis": false,
+  "trigger": "webhook",
+  "request": {
+    "method": "GET"
+  },
+  "response": {
+    "mode": "responseNode",
+    "description": "\"Respond: Approved\" responds with text: Visit approved. The visitor has been emailed the pass.; \"Respond: Declined\" responds with text: Visit declined. The visitor has been emailed.; \"Respond: Already Decided\" responds with text: This request was already decided, or the link is not valid."
+  },
+  "inputs": [
+    {
+      "name": "pass",
+      "label": "Pass",
+      "type": "text",
+      "required": false
+    },
+    {
+      "name": "token",
+      "label": "Token",
+      "type": "text",
+      "required": false
+    },
+    {
+      "name": "decision",
+      "label": "Decision",
+      "type": "text",
+      "required": false
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/visitor-pass-and-visiting-hours.json",
+    "workflowName": "Visitor Pass and Visiting Hours",
+    "workflowId": "DD9iD3cyoktXMhQL",
+    "active": false,
+    "triggerNode": "Decision Link",
+    "productionPath": "/webhook/visit-decision",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.757Z"
+  },
+  "hidden": true,
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Visit Request",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "other": true
+      },
+      {
+        "name": "Get Ward Rule",
+        "kind": "table",
+        "x": 272,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Get Patient Visits",
+        "kind": "table",
+        "x": 496,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Get Last Pass Number",
+        "kind": "table",
+        "x": 720,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Check Rules",
+        "kind": "code",
+        "x": 944,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Rules Passed?",
+        "kind": "condition",
+        "x": 1728,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Save Visit Request",
+        "kind": "table",
+        "x": 1024,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Email Ward: Approve or Decline",
+        "kind": "email",
+        "x": 1248,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Email Visitor: Request Received",
+        "kind": "email",
+        "x": 1472,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Email Visitor: Cannot Book",
+        "kind": "email",
+        "x": 1024,
+        "y": 320,
+        "other": true
+      },
+      {
+        "name": "Decision Link",
+        "kind": "webhook",
+        "x": 0,
+        "y": 224,
+        "start": true
+      },
+      {
+        "name": "Find Request",
+        "kind": "table",
+        "x": 272,
+        "y": 544
+      },
+      {
+        "name": "Request Pending?",
+        "kind": "condition",
+        "x": 496,
+        "y": 544
+      },
+      {
+        "name": "Record Decision",
+        "kind": "table",
+        "x": 720,
+        "y": 448
+      },
+      {
+        "name": "Approved?",
+        "kind": "condition",
+        "x": 944,
+        "y": 448
+      },
+      {
+        "name": "Email Visitor: Pass",
+        "kind": "email",
+        "x": 1168,
+        "y": 352
+      },
+      {
+        "name": "Respond: Approved",
+        "kind": "reply",
+        "x": 1392,
+        "y": 352
+      },
+      {
+        "name": "Email Visitor: Declined",
+        "kind": "email",
+        "x": 1168,
+        "y": 544
+      },
+      {
+        "name": "Respond: Declined",
+        "kind": "reply",
+        "x": 1392,
+        "y": 544
+      },
+      {
+        "name": "Respond: Already Decided",
+        "kind": "reply",
+        "x": 720,
+        "y": 640
+      },
+      {
+        "name": "Build Visit Time Options",
+        "kind": "code",
+        "x": 320,
+        "y": -112,
+        "other": true
+      },
+      {
+        "name": "Visit Times Available?",
+        "kind": "condition",
+        "x": 544,
+        "y": -112,
+        "other": true
+      },
+      {
+        "name": "Choose Visit Time Page",
+        "kind": "form",
+        "x": 768,
+        "y": -112,
+        "other": true
+      },
+      {
+        "name": "Show No Visit Times Page",
+        "kind": "form",
+        "x": 768,
+        "y": -304,
+        "other": true
+      },
+      {
+        "name": "Show Request Sent Page",
+        "kind": "form",
+        "x": 1696,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Show Request Rejected Page",
+        "kind": "form",
+        "x": 1248,
+        "y": 320,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Visit Request",
+        "to": "Get Ward Rule"
+      },
+      {
+        "from": "Get Patient Visits",
+        "to": "Get Last Pass Number"
+      },
+      {
+        "from": "Get Last Pass Number",
+        "to": "Check Rules"
+      },
+      {
+        "from": "Check Rules",
+        "to": "Rules Passed?"
+      },
+      {
+        "from": "Rules Passed?",
+        "to": "Save Visit Request",
+        "label": "yes"
+      },
+      {
+        "from": "Rules Passed?",
+        "to": "Email Visitor: Cannot Book",
+        "label": "no"
+      },
+      {
+        "from": "Save Visit Request",
+        "to": "Email Ward: Approve or Decline"
+      },
+      {
+        "from": "Email Ward: Approve or Decline",
+        "to": "Email Visitor: Request Received"
+      },
+      {
+        "from": "Decision Link",
+        "to": "Find Request"
+      },
+      {
+        "from": "Find Request",
+        "to": "Request Pending?"
+      },
+      {
+        "from": "Request Pending?",
+        "to": "Record Decision",
+        "label": "yes"
+      },
+      {
+        "from": "Request Pending?",
+        "to": "Respond: Already Decided",
+        "label": "no"
+      },
+      {
+        "from": "Record Decision",
+        "to": "Approved?"
+      },
+      {
+        "from": "Approved?",
+        "to": "Email Visitor: Pass",
+        "label": "yes"
+      },
+      {
+        "from": "Approved?",
+        "to": "Email Visitor: Declined",
+        "label": "no"
+      },
+      {
+        "from": "Email Visitor: Pass",
+        "to": "Respond: Approved"
+      },
+      {
+        "from": "Email Visitor: Declined",
+        "to": "Respond: Declined"
+      },
+      {
+        "from": "Get Ward Rule",
+        "to": "Build Visit Time Options"
+      },
+      {
+        "from": "Build Visit Time Options",
+        "to": "Visit Times Available?"
+      },
+      {
+        "from": "Visit Times Available?",
+        "to": "Choose Visit Time Page",
+        "label": "yes"
+      },
+      {
+        "from": "Visit Times Available?",
+        "to": "Show No Visit Times Page",
+        "label": "no"
+      },
+      {
+        "from": "Choose Visit Time Page",
+        "to": "Get Patient Visits"
+      },
+      {
+        "from": "Email Visitor: Request Received",
+        "to": "Show Request Sent Page"
+      },
+      {
+        "from": "Email Visitor: Cannot Book",
+        "to": "Show Request Rejected Page"
+      }
+    ]
+  }
+}

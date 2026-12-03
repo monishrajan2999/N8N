@@ -1,0 +1,1217 @@
+{
+  "name": "Visitor Pass and Visiting Hours",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Hospital Visitor Pass Request",
+        "formDescription": "Request a pass to visit a patient. You will get an email once the ward decides.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Visitor Name",
+              "fieldName": "visitor_name",
+              "placeholder": "Your full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Visitor Phone",
+              "fieldName": "visitor_phone",
+              "placeholder": "10-digit mobile number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Visitor Email",
+              "fieldType": "email",
+              "fieldName": "visitor_email",
+              "placeholder": "name@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "ID Type",
+              "fieldType": "dropdown",
+              "fieldName": "id_type",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aadhaar"
+                  },
+                  {
+                    "option": "Driving Licence"
+                  },
+                  {
+                    "option": "Voter ID"
+                  },
+                  {
+                    "option": "Passport"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Patient Name",
+              "fieldName": "patient_name",
+              "placeholder": "Patient full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Patient ID",
+              "fieldName": "patient_id",
+              "placeholder": "e.g. PT-2026-0001",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Ward",
+              "fieldType": "dropdown",
+              "fieldName": "ward",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "ICU"
+                  },
+                  {
+                    "option": "General Ward"
+                  },
+                  {
+                    "option": "Maternity"
+                  },
+                  {
+                    "option": "Isolation Ward"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Relationship to Patient",
+              "fieldType": "dropdown",
+              "fieldName": "relationship",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Spouse"
+                  },
+                  {
+                    "option": "Parent"
+                  },
+                  {
+                    "option": "Child"
+                  },
+                  {
+                    "option": "Sibling"
+                  },
+                  {
+                    "option": "Friend"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Visit Date",
+              "fieldType": "date",
+              "fieldName": "visit_date",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Next: choose visit time",
+          "path": "visitor-pass-request"
+        }
+      },
+      "id": "cf7c930c-8300-4499-b13b-65fabc02a9bf",
+      "name": "Visit Request",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c0b5f7ac-c610-402d-897e-68ee4d8847f1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "G8qssPkJ5Zz6sbRv",
+          "cachedResultName": "ward_rules"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ward",
+              "keyValue": "={{ $json.ward }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "e30441c1-b27d-4997-a537-07cb2e391844",
+      "name": "Get Ward Rule",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        128
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CAGiOwoybcgC6XIG",
+          "cachedResultName": "visit_requests"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "patient_key",
+              "keyValue": "={{ String($(\"Visit Request\").first().json.patient_id || \"\").trim().toUpperCase() }}"
+            },
+            {
+              "keyName": "visit_date",
+              "keyValue": "={{ $(\"Visit Request\").first().json.visit_date }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "69f65d52-069f-442c-a43d-ecac7b5d4843",
+      "name": "Get Patient Visits",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        128
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CAGiOwoybcgC6XIG",
+          "cachedResultName": "visit_requests"
+        },
+        "limit": 1,
+        "orderBy": true,
+        "orderByColumn": "seq_number"
+      },
+      "id": "bf4b89e1-180c-4307-bad0-97f88d2605be",
+      "name": "Get Last Pass Number",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Visit Request').first().json;\nconst chosen = $('Choose Visit Time Page').first().json;\nconst rule = $('Get Ward Rule').first().json;\nconst last = $input.first().json;\nconst visits = $('Get Patient Visits').all().map(function (i) { return i.json; }).filter(function (v) { return v.pass_number && v.status !== 'Declined'; });\n\nconst nowIst = $now.setZone('Asia/Kolkata');\nconst today = nowIst.startOf('day');\nconst nowTime = nowIst.toFormat('HH:mm');\nconst visitDate = String(f.visit_date || '').slice(0, 10);\nconst p = visitDate.split('-');\nconst vDay = today.set({ year: Number(p[0]), month: Number(p[1]), day: Number(p[2]) });\nconst time = String(chosen['Choose your visit time'] || '');\n\nlet reason = '';\nif (!rule || !rule.ward) {\n  reason = 'We could not find the rules for this ward. Please contact the front desk.';\n} else if (rule.visits_allowed === false) {\n  reason = 'Visits are not allowed in the ' + rule.ward + ' right now.';\n} else if (vDay.toMillis() < today.toMillis()) {\n  reason = 'The date you chose has already passed.';\n} else if (vDay.toMillis() === today.toMillis() && time <= nowTime) {\n  reason = 'The time you chose has already passed today.';\n} else if (time < rule.visit_start || time >= rule.visit_end) {\n  reason = 'Visiting hours for the ' + rule.ward + ' are ' + rule.visit_start + ' to ' + rule.visit_end + '. Please choose a time in that window.';\n} else if (visits.length >= Number(rule.daily_limit)) {\n  reason = 'This patient has already reached the limit of ' + rule.daily_limit + ' visitor(s) for that day. Please choose another day.';\n}\n\nconst seq = (Number(last.seq_number) || 0) + 1;\nconst pass = 'VP-' + String(seq).padStart(4, '0');\nconst chars = 'abcdefghijklmnopqrstuvwxyz0123456789';\nlet token = '';\nfor (let i = 0; i < 20; i++) token += chars.charAt(Math.floor(Math.random() * chars.length));\nconst base = 'https://hosdomain.app.n8n.cloud/webhook/visit-decision?pass=' + pass + '&token=' + token;\n\nreturn [{ json: {\n  ok: reason === '',\n  reason: reason,\n  pass_number: pass,\n  seq_number: seq,\n  token: token,\n  visitor_name: f.visitor_name,\n  visitor_phone: String(f.visitor_phone || '').replace(/[^0-9]/g, ''),\n  visitor_email: String(f.visitor_email || '').trim().toLowerCase(),\n  id_type: f.id_type,\n  patient_name: f.patient_name,\n  patient_key: String(f.patient_id || '').trim().toUpperCase(),\n  ward: f.ward,\n  relationship: f.relationship,\n  visit_date: visitDate,\n  visit_time: time,\n  nurse_email: rule && rule.nurse_email ? rule.nurse_email : '',\n  approve_url: base + '&decision=approve',\n  decline_url: base + '&decision=decline'\n} }];"
+      },
+      "id": "c86098a6-c1c0-486c-b1d3-f0aeff47af68",
+      "name": "Check Rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "22306fec-1148-4906-a2e1-3906cd498ca7",
+      "name": "Rules Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CAGiOwoybcgC6XIG",
+          "cachedResultName": "visit_requests"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pass_number": "={{ $json.pass_number }}",
+            "seq_number": "={{ $json.seq_number }}",
+            "token": "={{ $json.token }}",
+            "visitor_name": "={{ $json.visitor_name }}",
+            "visitor_phone": "={{ $json.visitor_phone }}",
+            "visitor_email": "={{ $json.visitor_email }}",
+            "id_type": "={{ $json.id_type }}",
+            "patient_name": "={{ $json.patient_name }}",
+            "patient_key": "={{ $json.patient_key }}",
+            "ward": "={{ $json.ward }}",
+            "relationship": "={{ $json.relationship }}",
+            "visit_date": "={{ $json.visit_date }}",
+            "visit_time": "={{ $json.visit_time }}",
+            "status": "Pending",
+            "decided_at": "",
+            "requested_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "pass_number",
+              "displayName": "pass_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "seq_number",
+              "displayName": "seq_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visitor_name",
+              "displayName": "visitor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visitor_phone",
+              "displayName": "visitor_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visitor_email",
+              "displayName": "visitor_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "id_type",
+              "displayName": "id_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_key",
+              "displayName": "patient_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ward",
+              "displayName": "ward",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "relationship",
+              "displayName": "relationship",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visit_date",
+              "displayName": "visit_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visit_time",
+              "displayName": "visit_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2c46c141-f8f9-4ce0-98d2-8862798c60bc",
+      "name": "Save Visit Request",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Check Rules\").first().json.nurse_email }}",
+        "subject": "=Visit request {{ $(\"Check Rules\").first().json.pass_number }}: {{ $(\"Check Rules\").first().json.visitor_name }} for {{ $(\"Check Rules\").first().json.patient_name }}",
+        "message": "=<p>A visitor has requested a pass.</p><ul><li><b>Visitor:</b> {{ $(\"Check Rules\").first().json.visitor_name }} ({{ $(\"Check Rules\").first().json.relationship }}), phone {{ $(\"Check Rules\").first().json.visitor_phone }}, ID type {{ $(\"Check Rules\").first().json.id_type }}</li><li><b>Patient:</b> {{ $(\"Check Rules\").first().json.patient_name }} ({{ $(\"Check Rules\").first().json.patient_key }})</li><li><b>Ward:</b> {{ $(\"Check Rules\").first().json.ward }}</li><li><b>When:</b> {{ $(\"Check Rules\").first().json.visit_date }} at {{ $(\"Check Rules\").first().json.visit_time }}</li></ul><p><a href=\"{{ $(\"Check Rules\").first().json.approve_url }}\">Approve</a> &nbsp;|&nbsp; <a href=\"{{ $(\"Check Rules\").first().json.decline_url }}\">Decline</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "50dd3486-8535-493f-9b3c-2b984b5430c7",
+      "name": "Email Ward: Approve or Decline",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        128
+      ],
+      "webhookId": "4c6682c2-0eda-417a-bf75-d0d962974488",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Check Rules\").first().json.visitor_email }}",
+        "subject": "=Visit request received: {{ $(\"Check Rules\").first().json.pass_number }}",
+        "message": "=<p>Dear {{ $(\"Check Rules\").first().json.visitor_name }},</p><p>Your request to visit <b>{{ $(\"Check Rules\").first().json.patient_name }}</b> on {{ $(\"Check Rules\").first().json.visit_date }} at {{ $(\"Check Rules\").first().json.visit_time }} has been sent to the {{ $(\"Check Rules\").first().json.ward }}. You will get another email when the ward decides.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "25caac28-8542-46dd-9364-ed09c686e2dd",
+      "name": "Email Visitor: Request Received",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        128
+      ],
+      "webhookId": "934354ac-afdb-4ec6-b808-8ff2282fa777",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.visitor_email }}",
+        "subject": "Your visit request could not be accepted",
+        "message": "=<p>Dear {{ $json.visitor_name }},</p><p>We could not accept your request to visit <b>{{ $json.patient_name }}</b> ({{ $json.ward }}) on {{ $json.visit_date }} at {{ $json.visit_time }}.</p><p><b>Reason:</b> {{ $json.reason }}</p><p>You are welcome to submit a new request.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3f366dea-4674-402b-891e-0e0330e0f8e5",
+      "name": "Email Visitor: Cannot Book",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        320
+      ],
+      "webhookId": "3672f087-c428-46e2-8f61-c435f9a56b25",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "visit-decision",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true
+        }
+      },
+      "id": "8c1ada8a-0bae-444c-a22c-2cfb8099758a",
+      "name": "Decision Link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        224
+      ],
+      "webhookId": "42638f9d-96c6-466e-b321-3ec4b7f581ac"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CAGiOwoybcgC6XIG",
+          "cachedResultName": "visit_requests"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "pass_number",
+              "keyValue": "={{ $json.query.pass }}"
+            },
+            {
+              "keyName": "token",
+              "keyValue": "={{ $json.query.token }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "13dfeb4a-98f2-4603-b1e9-cf94e7ce6a24",
+      "name": "Find Request",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        544
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.id }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "263d8790-0188-4830-905a-af9a03042e6d",
+      "name": "Request Pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CAGiOwoybcgC6XIG",
+          "cachedResultName": "visit_requests"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "pass_number",
+              "keyValue": "={{ $json.pass_number }}"
+            },
+            {
+              "keyName": "token",
+              "keyValue": "={{ $json.token }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $(\"Decision Link\").first().json.query.decision === \"approve\" ? \"Approved\" : \"Declined\" }}",
+            "decided_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "31bcc277-6c6e-4f58-8609-7c8dec935f1d",
+      "name": "Record Decision",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Decision Link\").first().json.query.decision }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "approve"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "243d81d5-d3f6-4f05-8903-606bddb02ff4",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        944,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Find Request\").first().json.visitor_email }}",
+        "subject": "=Visit approved: pass {{ $(\"Find Request\").first().json.pass_number }}",
+        "message": "=<p>Dear {{ $(\"Find Request\").first().json.visitor_name }},</p><p>Your visit is <b>approved</b>.</p><table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse\"><tr><td><b>Pass number</b></td><td>{{ $(\"Find Request\").first().json.pass_number }}</td></tr><tr><td><b>Patient</b></td><td>{{ $(\"Find Request\").first().json.patient_name }}</td></tr><tr><td><b>Ward</b></td><td>{{ $(\"Find Request\").first().json.ward }}</td></tr><tr><td><b>Date</b></td><td>{{ $(\"Find Request\").first().json.visit_date }}</td></tr><tr><td><b>Time</b></td><td>{{ $(\"Find Request\").first().json.visit_time }}</td></tr></table><p>Please show this email and your ID at the gate. The pass is valid for this slot only.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "aef15255-a8cc-4735-8256-536655d4002b",
+      "name": "Email Visitor: Pass",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        352
+      ],
+      "webhookId": "0101d5f9-0925-45a1-9fa2-c4af3cf20f4c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Visit approved. The visitor has been emailed the pass.",
+        "options": {}
+      },
+      "id": "86877b1c-a510-40a5-8ad4-e43580caf38b",
+      "name": "Respond: Approved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1392,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Find Request\").first().json.visitor_email }}",
+        "subject": "=Visit request declined: {{ $(\"Find Request\").first().json.pass_number }}",
+        "message": "=<p>Dear {{ $(\"Find Request\").first().json.visitor_name }},</p><p>We are sorry, but the {{ $(\"Find Request\").first().json.ward }} could not approve your visit to <b>{{ $(\"Find Request\").first().json.patient_name }}</b> on {{ $(\"Find Request\").first().json.visit_date }} at {{ $(\"Find Request\").first().json.visit_time }}.</p><p>Please contact the ward or submit a new request for another time.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c89931f7-1370-40b8-b49c-2e696068ed8a",
+      "name": "Email Visitor: Declined",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1168,
+        544
+      ],
+      "webhookId": "0807c2ba-f58f-4a23-96f6-7df56b24e92d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Visit declined. The visitor has been emailed.",
+        "options": {}
+      },
+      "id": "01a64eb2-c2ea-4e6c-a15a-0adc9569a091",
+      "name": "Respond: Declined",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1392,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "This request was already decided, or the link is not valid.",
+        "options": {}
+      },
+      "id": "8dd0de4b-d978-471c-9089-9be58b639ef7",
+      "name": "Respond: Already Decided",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        720,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Visit Request').first().json;\nconst rule = $input.first().json;\nconst nowIst = $now.setZone('Asia/Kolkata');\nconst today = nowIst.toFormat('yyyy-LL-dd');\nconst visitDate = String(f.visit_date || '').slice(0, 10);\nconst ward = f.ward;\n\nlet message = '';\nconst times = [];\nif (!rule || !rule.ward) {\n  message = 'We could not find the visiting rules for this ward. Please contact the front desk.';\n} else if (rule.visits_allowed === false) {\n  message = 'Visits are not allowed in the ' + rule.ward + ' right now.';\n} else if (visitDate < today) {\n  message = 'The date you chose has already passed. Please submit the form again with a future date.';\n} else {\n  const sp = String(rule.visit_start).split(':');\n  const ep = String(rule.visit_end).split(':');\n  let mins = Number(sp[0]) * 60 + Number(sp[1]);\n  const end = Number(ep[0]) * 60 + Number(ep[1]);\n  const nowMins = nowIst.hour * 60 + nowIst.minute;\n  while (mins < end) {\n    if (!(visitDate === today && mins <= nowMins)) {\n      times.push(String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'));\n    }\n    mins += 30;\n  }\n  if (times.length === 0) {\n    message = 'No visiting times are left today for the ' + rule.ward + '. Visiting hours are ' + rule.visit_start + ' to ' + rule.visit_end + '. Please submit again and choose another date.';\n  }\n}\n\nconst fieldsJson = JSON.stringify([{\n  fieldLabel: 'Choose your visit time',\n  fieldType: 'dropdown',\n  fieldOptions: { values: times.map(function (t) { return { option: t }; }) },\n  requiredField: true\n}]);\n\nreturn [{ json: {\n  ward: ward,\n  visit_date: visitDate,\n  times_count: times.length,\n  form_fields_json: fieldsJson,\n  no_times_message: message,\n  window_text: rule && rule.ward ? ('Visiting hours for the ' + rule.ward + ' are ' + rule.visit_start + ' to ' + rule.visit_end + ' (up to ' + rule.daily_limit + ' visitor(s) per patient per day).') : ''\n} }];"
+      },
+      "id": "4a8b9fb1-fc1d-4165-aac2-5ce690d146f7",
+      "name": "Build Visit Time Options",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.times_count }}",
+              "operator": {
+                "operation": "gt",
+                "type": "number"
+              },
+              "rightValue": 0
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          }
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "60df2135-dcb3-4a4a-8f91-3920601d578d",
+      "name": "Visit Times Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ $json.form_fields_json }}",
+        "options": {
+          "formTitle": "Choose your visit time",
+          "formDescription": "={{ $json.window_text }} Only times inside the visiting hours are shown.",
+          "buttonLabel": "Request pass"
+        }
+      },
+      "id": "892c7a25-3472-4505-aa44-63a9c0ee6bb7",
+      "name": "Choose Visit Time Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        768,
+        -112
+      ],
+      "webhookId": "71c87aad-714e-455b-9b8f-844a7a092ffa"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No visiting times available",
+        "completionMessage": "={{ $json.no_times_message }}",
+        "options": {}
+      },
+      "id": "41a12248-c1d0-4727-bd56-c9afb6707a16",
+      "name": "Show No Visit Times Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        768,
+        -304
+      ],
+      "webhookId": "f2d1f8c7-b82e-415e-9973-d884099a6dcb"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Request sent",
+        "completionMessage": "Request received. The ward will decide soon. Please check your email for the result.",
+        "options": {}
+      },
+      "id": "7071eb35-eb2d-4b68-95d8-e88aad208e6b",
+      "name": "Show Request Sent Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1696,
+        128
+      ],
+      "webhookId": "1e6cfcc7-394f-410b-9162-294528287b23"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "We could not accept this request",
+        "completionMessage": "={{ $('Check Rules').first().json.reason }} We have also sent the details to your email.",
+        "options": {}
+      },
+      "id": "10e1bfec-2c9d-4532-99ee-6704360ca331",
+      "name": "Show Request Rejected Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1248,
+        320
+      ],
+      "webhookId": "6459d1e3-4de8-43cd-8ad1-0ea3295158e3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Visit Request": {
+      "main": [
+        [
+          {
+            "node": "Get Ward Rule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patient Visits": {
+      "main": [
+        [
+          {
+            "node": "Get Last Pass Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Last Pass Number": {
+      "main": [
+        [
+          {
+            "node": "Check Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Rules": {
+      "main": [
+        [
+          {
+            "node": "Rules Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rules Passed?": {
+      "main": [
+        [
+          {
+            "node": "Save Visit Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Visitor: Cannot Book",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Visit Request": {
+      "main": [
+        [
+          {
+            "node": "Email Ward: Approve or Decline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Ward: Approve or Decline": {
+      "main": [
+        [
+          {
+            "node": "Email Visitor: Request Received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Link": {
+      "main": [
+        [
+          {
+            "node": "Find Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Request": {
+      "main": [
+        [
+          {
+            "node": "Request Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Pending?": {
+      "main": [
+        [
+          {
+            "node": "Record Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Already Decided",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Decision": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Email Visitor: Pass",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Visitor: Declined",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Visitor: Pass": {
+      "main": [
+        [
+          {
+            "node": "Respond: Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Visitor: Declined": {
+      "main": [
+        [
+          {
+            "node": "Respond: Declined",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ward Rule": {
+      "main": [
+        [
+          {
+            "node": "Build Visit Time Options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Visit Time Options": {
+      "main": [
+        [
+          {
+            "node": "Visit Times Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visit Times Available?": {
+      "main": [
+        [
+          {
+            "node": "Choose Visit Time Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show No Visit Times Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose Visit Time Page": {
+      "main": [
+        [
+          {
+            "node": "Get Patient Visits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Visitor: Request Received": {
+      "main": [
+        [
+          {
+            "node": "Show Request Sent Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Visitor: Cannot Book": {
+      "main": [
+        [
+          {
+            "node": "Show Request Rejected Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "93321eb9-3296-46f8-8a34-955c72220552",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [
+    {
+      "id": "722b7a90-cf37-4afd-a5b3-2e51c5de1707",
+      "name": "Record decision and send pass",
+      "nodeIds": [
+        "13dfeb4a-98f2-4603-b1e9-cf94e7ce6a24",
+        "263d8790-0188-4830-905a-af9a03042e6d",
+        "31bcc277-6c6e-4f58-8609-7c8dec935f1d",
+        "243d81d5-d3f6-4f05-8903-606bddb02ff4",
+        "aef15255-a8cc-4735-8256-536655d4002b",
+        "c89931f7-1370-40b8-b49c-2e696068ed8a",
+        "86877b1c-a510-40a5-8ad4-e43580caf38b",
+        "01a64eb2-c2ea-4e6c-a15a-0adc9569a091",
+        "8dd0de4b-d978-471c-9089-9be58b639ef7"
+      ],
+      "description": "Handles the ward click: marks the request approved or declined, emails the visitor the pass or a decline, and shows a confirmation page"
+    }
+  ],
+  "id": "DD9iD3cyoktXMhQL",
+  "tags": []
+}

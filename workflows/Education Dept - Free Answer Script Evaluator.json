@@ -1,0 +1,1069 @@
+{
+  "name": "Education Dept - Free Answer Script Evaluator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Answer Script Evaluator",
+        "formDescription": "Upload the marking scheme CSV and the student answers CSV. Every student is marked automatically from the marking scheme (no AI).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Access Code",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Exam Title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Subject",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Teacher Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Marking Scheme",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".csv",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Student Answers",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".csv",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Strictness",
+              "fieldType": "dropdown",
+              "defaultValue": "Normal",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Lenient"
+                  },
+                  {
+                    "option": "Normal"
+                  },
+                  {
+                    "option": "Strict"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Pass Percentage",
+              "fieldType": "number",
+              "defaultValue": "40"
+            },
+            {
+              "fieldLabel": "Send Mode",
+              "fieldType": "dropdown",
+              "defaultValue": "Review first, then send",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Review first, then send"
+                  },
+                  {
+                    "option": "Send to students automatically"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Evaluate",
+          "path": "education-answer-script-evaluator"
+        }
+      },
+      "id": "7375a6c0-53bd-4cc2-8689-5699c88e3534",
+      "name": "Teacher Evaluation Page",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        48
+      ],
+      "webhookId": "b4866473-0283-4a11-9303-ac880625803b"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-access-code",
+              "name": "access_code",
+              "value": "KAVIN2711",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {
+          "stripBinary": false
+        }
+      },
+      "id": "8a23c904-9d56-457f-abef-2ae1fd169467",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($('Teacher Evaluation Page').first().json['Access Code'] || '').trim() }}",
+              "rightValue": "={{ String($json.access_code || \"\").trim() }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "63a035bf-81b9-4cd6-982f-6c3bddf20c85",
+      "name": "Access Code Correct?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "Marking_Scheme",
+        "options": {
+          "enableBOM": true,
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "id": "1f029ac7-ed1b-4333-ad6b-560e4837fcc1",
+      "name": "Read Marking Scheme",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "Student_Answers",
+        "options": {
+          "enableBOM": true,
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "id": "4b4fbd1e-d290-4c59-835a-2df4e691f2db",
+      "name": "Read Student Answers",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Access denied.",
+        "completionMessage": "The access code is not correct.",
+        "options": {}
+      },
+      "id": "3c9ff67b-8f98-4d2b-9313-aa3d07cbe6cd",
+      "name": "Access Denied",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        720,
+        560
+      ],
+      "webhookId": "3c9a1ee6-dabd-4da1-a06a-e232246fc301"
+    },
+    {
+      "parameters": {},
+      "id": "72a9a192-5cfd-4b50-9ec6-c3372938eace",
+      "name": "Both Files Read",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        944,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validates the marking scheme and student answers. Throws a clear error if something is wrong.\nconst form = $('Teacher Evaluation Page').first().json;\nconst schemeRaw = $('Read Marking Scheme').all().map(function (i) { return i.json; });\nconst answersRaw = $('Read Student Answers').all().map(function (i) { return i.json; });\n\nfunction clean(v) { return v === undefined || v === null ? '' : String(v).trim(); }\nfunction normKeys(row) {\n  const o = {};\n  Object.keys(row).forEach(function (k) {\n    o[String(k).replace(/^\\uFEFF/, '').trim().toLowerCase()] = row[k];\n  });\n  return o;\n}\nfunction isBlankRow(row) { return Object.keys(row).every(function (k) { return clean(row[k]) === ''; }); }\nfunction columnsOf(rows) {\n  const s = {};\n  rows.forEach(function (r) { Object.keys(r).forEach(function (k) { s[k] = true; }); });\n  return s;\n}\n\n// ----- Marking scheme -----\nconst scheme = schemeRaw.map(normKeys).filter(function (r) { return !isBlankRow(r); });\nif (scheme.length === 0) {\n  throw new Error('Marking scheme is empty or could not be read. Upload a CSV with columns question_no, question, type, max_marks, answer_key, model_answer.');\n}\nconst schemeCols = columnsOf(scheme);\nconst missingScheme = ['question_no', 'type', 'max_marks', 'answer_key'].filter(function (c) { return !schemeCols[c]; });\nif (missingScheme.length) {\n  throw new Error('Marking scheme is missing required column(s): ' + missingScheme.join(', ') + '. Found columns: ' + Object.keys(schemeCols).join(', '));\n}\n\nconst problems = [];\nconst seenQ = {};\nconst questions = scheme.map(function (r, idx) {\n  const rowNo = idx + 2;\n  const qno = clean(r.question_no).replace(/^q/i, '').trim();\n  const type = clean(r.type).toLowerCase();\n  const maxText = clean(r.max_marks);\n  const max = Number(maxText);\n  const key = clean(r.answer_key);\n  if (!qno) problems.push('Row ' + rowNo + ': question_no is empty');\n  if (qno && seenQ[qno]) problems.push('Row ' + rowNo + ': question_no ' + qno + ' appears more than once');\n  seenQ[qno] = true;\n  if (type !== 'mcq' && type !== 'text') problems.push('Row ' + rowNo + ' (question ' + qno + '): type must be \"mcq\" or \"text\" but is \"' + clean(r.type) + '\"');\n  if (maxText === '' || !isFinite(max) || max <= 0) problems.push('Row ' + rowNo + ' (question ' + qno + '): max_marks \"' + maxText + '\" is not a number greater than 0');\n  if (!key) problems.push('Row ' + rowNo + ' (question ' + qno + '): answer_key is empty');\n  if (type === 'mcq' && key && ['A', 'B', 'C', 'D'].indexOf(key.toUpperCase()) === -1) problems.push('Row ' + rowNo + ' (question ' + qno + '): mcq answer_key must be A, B, C or D but is \"' + key + '\"');\n  return {\n    question_no: qno,\n    question: clean(r.question),\n    type: type,\n    max_marks: max,\n    answer_key: type === 'mcq' ? key.toUpperCase() : key,\n    model_answer: clean(r.model_answer),\n  };\n});\nif (problems.length) {\n  throw new Error('Marking scheme is invalid: ' + problems.join('; '));\n}\n\n// ----- Student answers -----\nconst answers = answersRaw.map(normKeys);\nconst nonBlank = [];\nanswers.forEach(function (r, idx) { if (!isBlankRow(r)) nonBlank.push({ row: r, rowNo: idx + 2 }); });\nif (nonBlank.length === 0) {\n  throw new Error('Student answers file is empty or could not be read. Upload a CSV with columns student_id, name, email, Q1, Q2, ...');\n}\nconst ansCols = columnsOf(answers);\nconst requiredAns = ['student_id', 'name', 'email'].concat(questions.map(function (q) { return 'q' + q.question_no.toLowerCase(); }));\nconst missingAns = requiredAns.filter(function (c) { return !ansCols[c]; });\nif (missingAns.length) {\n  throw new Error('Student answers file is missing required column(s): ' + missingAns.map(function (c) { return c.charAt(0) === 'q' && c !== 'name' ? 'Q' + c.slice(1) : c; }).join(', ') + '. Found columns: ' + Object.keys(ansCols).join(', '));\n}\n\nconst emailRe = /^[^@ ]+@[^@ ]+[.][^@ ]+$/;\nconst seenId = {};\nconst duplicateIds = [];\nconst students = nonBlank.map(function (entry) {\n  const r = entry.row;\n  const sid = clean(r.student_id);\n  const name = clean(r.name);\n  const email = clean(r.email);\n  const reasons = [];\n  if (!sid) reasons.push('student_id is empty');\n  if (!name) reasons.push('name is empty');\n  if (sid) {\n    const key = sid.toLowerCase();\n    if (seenId[key]) {\n      reasons.push('duplicate student_id (first seen on row ' + seenId[key] + ')');\n      if (duplicateIds.indexOf(sid) === -1) duplicateIds.push(sid);\n    } else {\n      seenId[key] = entry.rowNo;\n    }\n  }\n  const ans = {};\n  questions.forEach(function (q) { ans[q.question_no] = clean(r['q' + q.question_no.toLowerCase()]); });\n  return {\n    row_no: entry.rowNo,\n    student_id: sid,\n    name: name,\n    email: email,\n    email_valid: emailRe.test(email),\n    valid: reasons.length === 0,\n    invalid_reason: reasons.join('; '),\n    answers: ans,\n  };\n});\n\nconst passRaw = form['Pass Percentage'];\nconst passNum = Number(passRaw);\nconst pass = (passRaw === '' || passRaw === null || passRaw === undefined || !isFinite(passNum)) ? 40 : passNum;\n\nreturn [{\n  json: {\n    exam_title: clean(form['Exam Title']),\n    subject: clean(form['Subject']),\n    teacher_email: clean(form['Teacher Email']),\n    strictness: clean(form['Strictness']) || 'Normal',\n    pass_percentage: pass,\n    send_mode: clean(form['Send Mode']) || 'Review first, then send',\n    scheme: questions,\n    students: students,\n    duplicate_ids: duplicateIds,\n  },\n}];"
+      },
+      "id": "06b1d26d-d81c-451e-a223-a240c346886e",
+      "name": "Validate Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deterministic keyword-based marking. No AI. Same input always gives the same marks.\nconst d = $input.first().json;\nconst scheme = d.scheme;\nconst strictness = String(d.strictness || 'Normal');\nconst passPct = Number(d.pass_percentage);\nconst evaluatedAt = $now.setZone('Asia/Kolkata').toISO();\nconst NON_WORD = new RegExp('[^\\\\p{L}\\\\p{N}\\\\p{M}]+', 'gu');\n\nfunction normalise(t) {\n  const s = String(t === undefined || t === null ? '' : t).toLowerCase().replace(NON_WORD, ' ').replace(/ +/g, ' ').trim();\n  if (!s) return '';\n  return s.split(' ').map(function (w) {\n    if (w.length > 4) {\n      const suffixes = ['ing', 'ed', 'es', 's'];\n      for (let i = 0; i < suffixes.length; i++) {\n        if (w.endsWith(suffixes[i])) return w.slice(0, w.length - suffixes[i].length);\n      }\n    }\n    return w;\n  }).join(' ');\n}\nfunction contains(normAnswer, normKeyword) {\n  if (!normKeyword) return false;\n  return (' ' + normAnswer + ' ').indexOf(' ' + normKeyword + ' ') !== -1;\n}\nfunction roundHalf(x) { return Math.round(x * 2) / 2; }\nfunction round2(x) { return Math.round(x * 100) / 100; }\n\nfunction markQuestion(q, rawAnswer) {\n  const answer = String(rawAnswer === undefined || rawAnswer === null ? '' : rawAnswer).trim();\n  const out = {\n    question_no: q.question_no,\n    question: q.question,\n    type: q.type,\n    student_answer: answer,\n    max_marks: q.max_marks,\n    marks_awarded: 0,\n    matched_keywords: [],\n    missing_keywords: [],\n    matched_ratio: 0,\n    note: '',\n    feedback: '',\n  };\n  const modelPart = q.model_answer ? ' Model answer: ' + q.model_answer : '';\n  if (q.type === 'mcq') {\n    if (!answer) {\n      out.note = 'Not answered';\n      out.feedback = 'Not answered. The right answer is ' + q.answer_key + '.';\n      return out;\n    }\n    const m = answer.toUpperCase().match(/[A-Z]/);\n    const letter = m ? m[0] : '';\n    if (letter === q.answer_key) {\n      out.marks_awarded = q.max_marks;\n      out.matched_ratio = 1;\n      out.feedback = 'Correct';\n    } else {\n      out.feedback = 'Wrong, the right answer is ' + q.answer_key;\n    }\n    return out;\n  }\n  // text question\n  const keywords = q.answer_key.split('|').map(function (k) { return k.trim(); }).filter(function (k) { return k !== ''; });\n  if (!answer) {\n    out.missing_keywords = keywords;\n    out.note = 'Not answered';\n    out.feedback = 'Not answered. Key points expected: ' + keywords.join(', ') + '.' + modelPart;\n    return out;\n  }\n  const normAnswer = normalise(answer);\n  keywords.forEach(function (k) {\n    const alts = k.split('/').map(normalise).filter(function (a) { return a !== ''; });\n    const hit = alts.some(function (a) { return contains(normAnswer, a); });\n    if (hit) out.matched_keywords.push(k); else out.missing_keywords.push(k);\n  });\n  const ratio = keywords.length ? out.matched_keywords.length / keywords.length : 0;\n  out.matched_ratio = round2(ratio);\n  let raw = q.max_marks * ratio;\n  if (strictness === 'Lenient' && ratio >= 0.6) raw = q.max_marks;\n  if (strictness === 'Strict' && ratio < 0.5) raw = 0;\n  out.marks_awarded = Math.min(q.max_marks, roundHalf(raw));\n  out.feedback = 'You covered: ' + (out.matched_keywords.length ? out.matched_keywords.join(', ') : 'none') +\n    '. You missed: ' + (out.missing_keywords.length ? out.missing_keywords.join(', ') : 'none') + '.' + modelPart;\n  return out;\n}\n\nfunction gradeFor(pct) {\n  if (pct < passPct) return 'F';\n  if (pct >= 80) return 'A';\n  if (pct >= 60) return 'B';\n  return 'C';\n}\nfunction overallFeedback(pct) {\n  if (pct >= 90) return 'Excellent work! You know this topic very well. Keep it up.';\n  if (pct >= 80) return 'Very good work! You understood most of the topic. Look at the few points you missed to make it perfect.';\n  if (pct >= 60) return 'Good effort! You know the main ideas. Read the feedback for each question and add the missing key points next time.';\n  if (pct >= passPct) return 'You have passed. Well done for getting there! Go through the missed key points and the model answers to improve your marks.';\n  return 'You did not pass this time, but do not give up. Read the model answers, practise the key points you missed, and ask your teacher for help. You can do better!';\n}\n\nconst maxTotal = scheme.reduce(function (s, q) { return s + Number(q.max_marks); }, 0);\nconst skipped = d.students.filter(function (s) { return !s.valid; }).map(function (s) {\n  return { row_no: s.row_no, student_id: s.student_id, name: s.name, reason: s.invalid_reason };\n});\nconst validStudents = d.students.filter(function (s) { return s.valid; });\nif (validStudents.length === 0) {\n  throw new Error('No valid student rows to mark. Skipped rows: ' + skipped.map(function (s) { return 'row ' + s.row_no + ' (' + s.reason + ')'; }).join('; '));\n}\n\nreturn validStudents.map(function (s) {\n  const qs = scheme.map(function (q) { return markQuestion(q, s.answers[q.question_no]); });\n  const total = qs.reduce(function (sum, q) { return sum + q.marks_awarded; }, 0);\n  const pct = maxTotal > 0 ? round2((total / maxTotal) * 100) : 0;\n  return {\n    json: {\n      exam_title: d.exam_title,\n      subject: d.subject,\n      teacher_email: d.teacher_email,\n      strictness: strictness,\n      pass_percentage: passPct,\n      student_id: s.student_id,\n      student_name: s.name,\n      student_email: s.email,\n      email_valid: s.email_valid,\n      total_marks: total,\n      max_marks: maxTotal,\n      percentage: pct,\n      grade: gradeFor(pct),\n      result: pct >= passPct ? 'Pass' : 'Fail',\n      overall_feedback: overallFeedback(pct),\n      questions: qs,\n      evaluated_at: evaluatedAt,\n      skipped_students: skipped,\n      duplicate_ids: d.duplicate_ids,\n    },\n  };\n});"
+      },
+      "id": "ba81a73e-eccf-4e28-a694-f70abf6935b8",
+      "name": "Evaluate All Students",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "qIsZlH9bj1Fm9UMA",
+          "cachedResultName": "marks"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "exam_title": "={{ $json.exam_title }}",
+            "student_id": "={{ $json.student_id }}",
+            "student_name": "={{ $json.student_name }}",
+            "student_email": "={{ $json.student_email }}",
+            "total_marks": "={{ $json.total_marks }}",
+            "max_marks": "={{ $json.max_marks }}",
+            "percentage": "={{ $json.percentage }}",
+            "grade": "={{ $json.grade }}",
+            "result": "={{ $json.result }}",
+            "details_json": "={{ JSON.stringify($json.questions) }}",
+            "emailed": "no",
+            "evaluated_at": "={{ $json.evaluated_at }}"
+          },
+          "schema": [
+            {
+              "id": "exam_title",
+              "displayName": "exam_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_name",
+              "displayName": "student_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_email",
+              "displayName": "student_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_marks",
+              "displayName": "total_marks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "max_marks",
+              "displayName": "max_marks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "percentage",
+              "displayName": "percentage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "grade",
+              "displayName": "grade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details_json",
+              "displayName": "details_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailed",
+              "displayName": "emailed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluated_at",
+              "displayName": "evaluated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2b048cbe-1c90-4a02-8c02-b75602327861",
+      "name": "Save Marks",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the HTML summary for the teacher (teacher only, never sent to students).\nconst students = $('Evaluate All Students').all().map(function (i) { return i.json; });\nconst first = students[0];\nfunction esc(v) {\n  return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nconst pcts = students.map(function (s) { return s.percentage; });\nconst avg = pcts.length ? Math.round((pcts.reduce(function (a, b) { return a + b; }, 0) / pcts.length) * 100) / 100 : 0;\nconst high = pcts.length ? Math.max.apply(null, pcts) : 0;\nconst low = pcts.length ? Math.min.apply(null, pcts) : 0;\nconst passCount = students.filter(function (s) { return s.result === 'Pass'; }).length;\nconst failCount = students.length - passCount;\nconst skipped = first.skipped_students || [];\nconst badEmail = students.filter(function (s) { return !s.email_valid; });\n\nconst cell = 'style=\"border:1px solid #ccc;padding:6px;\"';\nconst rows = students.map(function (s) {\n  return '<tr><td ' + cell + '>' + esc(s.student_id) + '</td><td ' + cell + '>' + esc(s.student_name) + '</td><td ' + cell + '>' +\n    esc(s.total_marks) + ' / ' + esc(s.max_marks) + '</td><td ' + cell + '>' + esc(s.percentage) + '%</td><td ' + cell + '>' +\n    esc(s.grade) + '</td><td ' + cell + '>' + esc(s.result) + '</td></tr>';\n}).join('');\n\nlet html = '<h2>' + esc(first.exam_title) + ' (' + esc(first.subject) + ') - Marks summary</h2>' +\n  '<p>Strictness: ' + esc(first.strictness) + ' | Pass percentage: ' + esc(first.pass_percentage) + '%</p>' +\n  '<table style=\"border-collapse:collapse;\"><tr>' +\n  '<th ' + cell + '>Student ID</th><th ' + cell + '>Name</th><th ' + cell + '>Marks</th><th ' + cell + '>Percentage</th><th ' + cell + '>Grade</th><th ' + cell + '>Result</th></tr>' +\n  rows + '</table>' +\n  '<p><b>Students marked:</b> ' + students.length + '<br><b>Average:</b> ' + avg + '%<br><b>Highest:</b> ' + high + '%<br><b>Lowest:</b> ' + low + '%<br><b>Pass:</b> ' + passCount + '<br><b>Fail:</b> ' + failCount + '</p>';\n\nif (skipped.length) {\n  html += '<h3>Skipped (invalid) rows - not marked, not emailed</h3><ul>' + skipped.map(function (s) {\n    return '<li>Row ' + esc(s.row_no) + ': ' + esc(s.student_id || '(no ID)') + ' ' + esc(s.name || '(no name)') + ' - ' + esc(s.reason) + '</li>';\n  }).join('') + '</ul>';\n} else {\n  html += '<p>No rows were skipped.</p>';\n}\nif (badEmail.length) {\n  html += '<h3>Marked but will NOT be emailed (invalid email address)</h3><ul>' + badEmail.map(function (s) {\n    return '<li>' + esc(s.student_id) + ' ' + esc(s.student_name) + ' - \"' + esc(s.student_email) + '\"</li>';\n  }).join('') + '</ul>';\n}\n\nreturn [{\n  json: {\n    summary_html: html,\n    exam_title: first.exam_title,\n    teacher_email: first.teacher_email,\n    marked_count: students.length,\n    skipped_count: skipped.length,\n    invalid_email_count: badEmail.length,\n    average_percentage: avg,\n    highest_percentage: high,\n    lowest_percentage: low,\n    pass_count: passCount,\n    fail_count: failCount,\n  },\n}];"
+      },
+      "id": "29731c97-a172-45df-b557-da6d60776b84",
+      "name": "Build Teacher Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Teacher Evaluation Page').first().json['Send Mode'] || 'Review first, then send' }}",
+              "rightValue": "Send to students automatically",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f11dd01a-070b-4f46-9df3-d440e2f8b794",
+      "name": "Review First?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Teacher Evaluation Page').first().json['Teacher Email'] }}",
+        "subject": "={{ \"Review marks before sending: \" + $json.exam_title }}",
+        "message": "={{ $json.summary_html }}<p><b>Approve to email marks to all students.</b> If you decline, no student emails are sent (the marks stay saved).</p>",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve and send",
+            "disapproveLabel": "Do not send"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1e90e944-439a-4748-98aa-253835b0d9f8",
+      "name": "Teacher Approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        128
+      ],
+      "webhookId": "46d5f663-56e2-4100-9ef1-025c6046c5d5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f7ffe423-ac32-4e7e-b29b-e41723277a1c",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1552,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one private email per marked student with a valid email address.\n// Each email only uses that one student's own data.\nconst evaluated = $('Evaluate All Students').all();\nconst saved = $('Save Marks').all();\nfunction esc(v) {\n  return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\nconst cell = 'style=\"border:1px solid #ccc;padding:6px;vertical-align:top;\"';\nconst out = [];\nevaluated.forEach(function (item, idx) {\n  const s = item.json;\n  if (!s.email_valid) return;\n  const rowId = saved[idx] && saved[idx].json ? saved[idx].json.id : null;\n  const qRows = s.questions.map(function (q) {\n    return '<tr><td ' + cell + '>Q' + esc(q.question_no) + '</td><td ' + cell + '>' + esc(q.marks_awarded) + ' / ' + esc(q.max_marks) +\n      '</td><td ' + cell + '>' + esc(q.feedback) + '</td></tr>';\n  }).join('');\n  const html = '<p>Dear ' + esc(s.student_name) + ',</p>' +\n    '<p>Here are your marks for <b>' + esc(s.exam_title) + '</b>.</p>' +\n    '<p><b>Student ID:</b> ' + esc(s.student_id) + '<br><b>Subject:</b> ' + esc(s.subject) +\n    '<br><b>Marks:</b> ' + esc(s.total_marks) + ' / ' + esc(s.max_marks) +\n    '<br><b>Percentage:</b> ' + esc(s.percentage) + '%<br><b>Grade:</b> ' + esc(s.grade) +\n    '<br><b>Result:</b> ' + esc(s.result) + '</p>' +\n    '<table style=\"border-collapse:collapse;\"><tr><th ' + cell + '>Question</th><th ' + cell + '>Marks</th><th ' + cell + '>Feedback</th></tr>' +\n    qRows + '</table>' +\n    '<p><b>Overall feedback:</b> ' + esc(s.overall_feedback) + '</p>' +\n    '<p><i>These marks were calculated automatically from the marking scheme. If you think a mark is wrong, please contact your teacher for re-evaluation.</i></p>';\n  out.push({\n    json: {\n      row_id: rowId,\n      student_id: s.student_id,\n      student_name: s.student_name,\n      to: s.student_email,\n      subject: 'Your Marks: ' + s.exam_title + ' - ' + s.total_marks + '/' + s.max_marks,\n      html: html,\n    },\n  });\n});\nreturn out;"
+      },
+      "id": "7489df2c-7fd1-4cd8-a0e8-61ccbbbde62d",
+      "name": "Prepare Student Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Sending cancelled",
+        "completionMessage": "You did not approve sending. No student emails were sent. The marks are saved in the marks table.",
+        "options": {}
+      },
+      "id": "7d5bb998-2dcf-479b-9b0a-a24256760612",
+      "name": "Sending Cancelled",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1968,
+        192
+      ],
+      "webhookId": "81cfb976-6124-48cb-804b-9d6ea402c28a"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "qIsZlH9bj1Fm9UMA",
+          "cachedResultName": "marks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "exam_title",
+              "keyValue": "={{ $('Evaluate All Students').first().json.exam_title }}"
+            },
+            {
+              "keyName": "evaluated_at",
+              "keyValue": "={{ $('Evaluate All Students').first().json.evaluated_at }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "cbfd6ce8-20fa-43e9-b274-b61da78fc166",
+      "name": "Get This Run Marks",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2384,
+        128
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Final counts for the teacher, read back from the marks table for this run.\nconst summary = $('Build Teacher Summary').first().json;\nconst rows = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r && r.student_id !== undefined; });\nconst emailed = rows.filter(function (r) { return r.emailed === 'yes'; }).length;\nconst marked = summary.marked_count;\nconst failedToEmail = Math.max(0, marked - emailed - summary.invalid_email_count);\nconst html = '<h2>Final report: ' + summary.exam_title + '</h2>' +\n  '<p><b>Students marked:</b> ' + marked +\n  '<br><b>Students emailed:</b> ' + emailed +\n  '<br><b>Rows skipped as invalid:</b> ' + summary.skipped_count +\n  '<br><b>Not emailed - invalid email address:</b> ' + summary.invalid_email_count +\n  '<br><b>Failed to email (send error):</b> ' + failedToEmail + '</p>' +\n  '<p><b>Average:</b> ' + summary.average_percentage + '%<br><b>Highest:</b> ' + summary.highest_percentage +\n  '%<br><b>Lowest:</b> ' + summary.lowest_percentage + '%<br><b>Pass:</b> ' + summary.pass_count +\n  '<br><b>Fail:</b> ' + summary.fail_count + '</p>' +\n  '<p>All marks are saved in the n8n Data table \"marks\".</p>';\nreturn [{ json: { report_html: html, emailed_count: emailed, failed_count: failedToEmail, exam_title: summary.exam_title } }];"
+      },
+      "id": "9258df54-f2de-4cbf-9a26-d6e19a286360",
+      "name": "Build Final Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2608,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Teacher Evaluation Page').first().json['Teacher Email'] }}",
+        "subject": "={{ \"Evaluation report: \" + $json.exam_title }}",
+        "message": "={{ $json.report_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2bd9d919-8c49-44a9-90a6-5898c1f5446c",
+      "name": "Email Teacher Final Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2832,
+        128
+      ],
+      "webhookId": "e30e1ba2-c0a8-4a98-bd4b-557aa5b866e9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Done",
+        "completionMessage": "=Evaluation finished. Marks were sent to {{ $('Build Final Report').first().json.emailed_count }} students. A report was emailed to you.",
+        "options": {}
+      },
+      "id": "8d36a58c-8852-4385-b063-c53631d0f46e",
+      "name": "Done",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3056,
+        128
+      ],
+      "webhookId": "22aeed26-7605-4283-abfa-b6d21eef6c65"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bad4246d-65dd-43f1-99c8-9d83e3079654",
+      "name": "Email Student Result",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2304,
+        208
+      ],
+      "webhookId": "be734101-94b4-4611-89c1-2e512dca55bc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "qIsZlH9bj1Fm9UMA",
+          "cachedResultName": "marks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('Each Student').item.json.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "emailed": "yes"
+          },
+          "schema": [
+            {
+              "id": "emailed",
+              "displayName": "emailed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "749c44c0-3303-46ef-87f0-417455c9552f",
+      "name": "Mark Emailed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2528,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "e842a95b-bb23-4eda-b1bb-8d0de65069de",
+      "name": "Wait 2 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        2752,
+        272
+      ],
+      "webhookId": "7136dece-5e78-4c26-9c0e-41d304723868"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "cd141582-3367-49a3-b30a-c754f1f03349",
+      "name": "Each Student",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2080,
+        272
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Teacher Evaluation Page": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Access Code Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access Code Correct?": {
+      "main": [
+        [
+          {
+            "node": "Read Marking Scheme",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Student Answers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Access Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Marking Scheme": {
+      "main": [
+        [
+          {
+            "node": "Both Files Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Student Answers": {
+      "main": [
+        [
+          {
+            "node": "Both Files Read",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Both Files Read": {
+      "main": [
+        [
+          {
+            "node": "Validate Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Inputs": {
+      "main": [
+        [
+          {
+            "node": "Evaluate All Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate All Students": {
+      "main": [
+        [
+          {
+            "node": "Save Marks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Marks": {
+      "main": [
+        [
+          {
+            "node": "Build Teacher Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Teacher Summary": {
+      "main": [
+        [
+          {
+            "node": "Review First?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review First?": {
+      "main": [
+        [
+          {
+            "node": "Teacher Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Student Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teacher Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Student Emails",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sending Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Student Emails": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get This Run Marks": {
+      "main": [
+        [
+          {
+            "node": "Build Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Report": {
+      "main": [
+        [
+          {
+            "node": "Email Teacher Final Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Teacher Final Report": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Student Result": {
+      "main": [
+        [
+          {
+            "node": "Mark Emailed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 2 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Emailed": {
+      "main": [
+        [
+          {
+            "node": "Wait 2 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Student": {
+      "main": [
+        [
+          {
+            "node": "Get This Run Marks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Student Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "84456c3d-7e8a-469d-ae47-af20eddc656b",
+  "meta": {
+    "instanceId": "4b85212cf04a617aa4cd05e4ac4e2a29031f95a2b483036b3b667f1f39f504c1"
+  },
+  "nodeGroups": [
+    {
+      "id": "e48282da-6b42-42fb-8957-6e13b18bfa69",
+      "name": "Check access and read files",
+      "nodeIds": [
+        "8a23c904-9d56-457f-abef-2ae1fd169467",
+        "63a035bf-81b9-4cd6-982f-6c3bddf20c85",
+        "3c9ff67b-8f98-4d2b-9313-aa3d07cbe6cd",
+        "1f029ac7-ed1b-4333-ad6b-560e4837fcc1",
+        "4b4fbd1e-d290-4c59-835a-2df4e691f2db",
+        "72a9a192-5cfd-4b50-9ec6-c3372938eace",
+        "06b1d26d-d81c-451e-a223-a240c346886e"
+      ],
+      "description": "Checks the access code, reads both uploaded CSVs and stops with a clear message if columns, marks or student rows are wrong"
+    },
+    {
+      "id": "e30d1f3f-b22b-4dc4-9313-5fbc8377a182",
+      "name": "Mark and save students",
+      "nodeIds": [
+        "ba81a73e-eccf-4e28-a694-f70abf6935b8",
+        "2b048cbe-1c90-4a02-8c02-b75602327861",
+        "29731c97-a172-45df-b557-da6d60776b84",
+        "f11dd01a-070b-4f46-9df3-d440e2f8b794"
+      ],
+      "description": "Keyword and option matching gives each valid student their marks, saves them, and builds the teacher summary"
+    },
+    {
+      "id": "a0380d04-2e07-415f-9b6c-bc3f71aaa1ce",
+      "name": "Teacher review",
+      "nodeIds": [
+        "1e90e944-439a-4748-98aa-253835b0d9f8",
+        "f7ffe423-ac32-4e7e-b29b-e41723277a1c"
+      ],
+      "description": "In review mode the teacher must approve the summary by email before any student is contacted"
+    },
+    {
+      "id": "4ae804ca-c189-4476-815e-984016947727",
+      "name": "Email each student",
+      "nodeIds": [
+        "7489df2c-7fd1-4cd8-a0e8-61ccbbbde62d",
+        "cd141582-3367-49a3-b30a-c754f1f03349",
+        "bad4246d-65dd-43f1-99c8-9d83e3079654",
+        "749c44c0-3303-46ef-87f0-417455c9552f",
+        "e842a95b-bb23-4eda-b1bb-8d0de65069de"
+      ],
+      "description": "Sends one private result email per student, 2 seconds apart, and records who was emailed"
+    },
+    {
+      "id": "e7d69a74-8662-45d5-a23b-961a14019cc2",
+      "name": "Report to teacher",
+      "nodeIds": [
+        "cbfd6ce8-20fa-43e9-b274-b61da78fc166",
+        "9258df54-f2de-4cbf-9a26-d6e19a286360",
+        "2bd9d919-8c49-44a9-90a6-5898c1f5446c",
+        "8d36a58c-8852-4385-b063-c53631d0f46e"
+      ],
+      "description": "Counts emailed, skipped and failed students for this run, emails the teacher and shows the finish page"
+    }
+  ],
+  "id": "an6NJIZXbeOAK90N",
+  "tags": []
+}

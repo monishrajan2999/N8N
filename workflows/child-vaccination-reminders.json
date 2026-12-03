@@ -1,0 +1,920 @@
+{
+  "name": "Child Vaccination Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Child Vaccination Registration",
+        "formDescription": "Register your child once. We will email you the full vaccine calendar and remind you before each due date.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Parent Name",
+              "fieldName": "parent_name",
+              "placeholder": "Parent or guardian name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Parent Email",
+              "fieldType": "email",
+              "fieldName": "parent_email",
+              "placeholder": "name@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Parent Phone",
+              "fieldName": "parent_phone",
+              "placeholder": "10-digit mobile number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Child Name",
+              "fieldName": "child_name",
+              "placeholder": "Child name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Child Date of Birth",
+              "fieldType": "date",
+              "fieldName": "date_of_birth",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Consent",
+              "fieldType": "checkbox",
+              "fieldName": "consent",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "I agree to receive vaccination reminders by email"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Register child",
+          "path": "child-vaccination-registration",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you. Your child is registered and the vaccine calendar has been emailed to you."
+            }
+          }
+        }
+      },
+      "id": "e52a6903-2c41-4ab3-8d54-e3d348a867d9",
+      "name": "Child Registration",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c0d4f822-c5c8-4e58-8f33-8b9c02cd0602"
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.first().json;\nconst parentEmail = String(f.parent_email || '').trim().toLowerCase();\nconst childName = String(f.child_name || '').trim();\nconst childKey = parentEmail + '|' + childName.toLowerCase();\nconst phone = String(f.parent_phone || '').replace(/[^0-9]/g, '');\nconst p = String(f.date_of_birth || '').split('-');\nconst today = $now.setZone('Asia/Kolkata').startOf('day');\nconst dob = today.set({ year: Number(p[0]), month: Number(p[1]), day: Number(p[2]) });\n\n// Simplified schedule based on the Indian national immunisation schedule. Edit names and ages here.\nconst schedule = [\n  { name: 'BCG vaccine', plus: { days: 0 } },\n  { name: 'Hepatitis B birth dose', plus: { days: 0 } },\n  { name: 'OPV 0 (oral polio)', plus: { days: 0 } },\n  { name: 'Six-week vaccines', plus: { weeks: 6 } },\n  { name: 'Ten-week vaccines', plus: { weeks: 10 } },\n  { name: 'Fourteen-week vaccines', plus: { weeks: 14 } },\n  { name: 'Measles-Rubella dose 1', plus: { months: 9 } },\n  { name: 'Boosters and Measles-Rubella dose 2', plus: { months: 16 } }\n];\n\nlet table = '<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse\"><tr><th>Vaccine</th><th>Due date</th><th>Status</th></tr>';\nconst dues = [];\nfor (const s of schedule) {\n  const due = dob.plus(s.plus);\n  const overdue = due.toMillis() < today.toMillis();\n  dues.push({ name: s.name, iso: due.toFormat('yyyy-LL-dd'), label: due.toFormat('dd LLL yyyy') });\n  table += '<tr><td>' + s.name + '</td><td>' + due.toFormat('dd LLL yyyy') + '</td><td>' + (overdue ? 'Already due, please visit the clinic' : 'Upcoming') + '</td></tr>';\n}\ntable += '</table>';\n\nreturn dues.map(function (d) {\n  return { json: {\n    child_key: childKey,\n    child_name: childName,\n    parent_name: f.parent_name,\n    parent_email: parentEmail,\n    parent_phone: phone,\n    date_of_birth: f.date_of_birth,\n    vaccine_name: d.name,\n    due_date: d.iso,\n    due_label: d.label,\n    calendar_html: table\n  } };\n});"
+      },
+      "id": "b168ea24-2068-40b1-8e94-251850bb2624",
+      "name": "Build Vaccine Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZNAowWHmHUhbyOGe",
+          "cachedResultName": "child_vaccinations"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "child_key": "={{ $json.child_key }}",
+            "child_name": "={{ $json.child_name }}",
+            "parent_name": "={{ $json.parent_name }}",
+            "parent_email": "={{ $json.parent_email }}",
+            "parent_phone": "={{ $json.parent_phone }}",
+            "date_of_birth": "={{ $json.date_of_birth }}",
+            "vaccine_name": "={{ $json.vaccine_name }}",
+            "due_date": "={{ $json.due_date }}",
+            "status": "Pending",
+            "given_date": "",
+            "last_reminded": "",
+            "registered_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "child_key",
+              "displayName": "child_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "child_name",
+              "displayName": "child_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parent_name",
+              "displayName": "parent_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parent_email",
+              "displayName": "parent_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parent_phone",
+              "displayName": "parent_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date_of_birth",
+              "displayName": "date_of_birth",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vaccine_name",
+              "displayName": "vaccine_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "given_date",
+              "displayName": "given_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminded",
+              "displayName": "last_reminded",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registered_at",
+              "displayName": "registered_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02eef3ea-d424-4d73-9721-47ae24372f87",
+      "name": "Save Vaccinations",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Build Vaccine Rows\").first().json.parent_email }}",
+        "subject": "=Vaccine calendar for {{ $(\"Build Vaccine Rows\").first().json.child_name }}",
+        "message": "=<p>Dear {{ $(\"Build Vaccine Rows\").first().json.parent_name }},</p><p>{{ $(\"Build Vaccine Rows\").first().json.child_name }} is registered for vaccination reminders. Here is the full calendar:</p>{{ $(\"Build Vaccine Rows\").first().json.calendar_html }}<p>We will email you 7 days before each date and again on the day. Please confirm the exact schedule with your doctor.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bb5aa625-eaa8-4e58-94e0-3a4481d3f274",
+      "name": "Email Parent: Vaccine Calendar",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        128
+      ],
+      "executeOnce": true,
+      "webhookId": "ef24e0c2-4ff9-4aaf-adcd-3401ad570017",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "482c5459-a380-4dba-aadf-42e3c8c55f6b",
+      "name": "Daily Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZNAowWHmHUhbyOGe",
+          "cachedResultName": "child_vaccinations"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "ed547e70-5a45-4b5d-aaa6-ea977054ffbe",
+      "name": "Get Pending Vaccinations",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        352
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = $now.setZone('Asia/Kolkata').startOf('day');\nconst todayIso = today.toFormat('yyyy-LL-dd');\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r || !r.child_key || r.status !== 'Pending') continue;\n  if (r.last_reminded === todayIso) continue;\n  const p = String(r.due_date || '').split('-');\n  if (p.length < 3) continue;\n  const due = today.set({ year: Number(p[0]), month: Number(p[1]), day: Number(p[2]) });\n  const days = Math.round((due.toMillis() - today.toMillis()) / 86400000);\n  let kind = '';\n  if (days === 7) kind = 'upcoming';\n  else if (days === 0) kind = 'today';\n  else if (days < 0) {\n    if (!r.last_reminded) {\n      kind = 'overdue';\n    } else {\n      const q = String(r.last_reminded).split('-');\n      const last = today.set({ year: Number(q[0]), month: Number(q[1]), day: Number(q[2]) });\n      const since = Math.round((today.toMillis() - last.toMillis()) / 86400000);\n      if (since >= 7) kind = 'overdue';\n    }\n  }\n  if (!kind) continue;\n  const label = due.toFormat('dd LLL yyyy');\n  const child = r.child_name;\n  let subject = '';\n  let line = '';\n  if (kind === 'upcoming') {\n    subject = 'Reminder: ' + child + ' vaccines due on ' + label;\n    line = 'The <b>' + r.vaccine_name + '</b> for <b>' + child + '</b> are due in 7 days, on <b>' + label + '</b>.';\n  } else if (kind === 'today') {\n    subject = 'Due today: ' + r.vaccine_name + ' for ' + child;\n    line = 'The <b>' + r.vaccine_name + '</b> for <b>' + child + '</b> are due <b>today</b>.';\n  } else {\n    subject = 'Overdue: ' + r.vaccine_name + ' for ' + child;\n    line = 'The <b>' + r.vaccine_name + '</b> for <b>' + child + '</b> were due on <b>' + label + '</b> and are now overdue.';\n  }\n  const message = '<p>Dear ' + r.parent_name + ',</p><p>' + line + '</p><p>Please visit your clinic or ask your doctor for advice. After the vaccine is given, tell the clinic so these reminders stop.</p>';\n  out.push({ json: { child_key: r.child_key, vaccine_name: r.vaccine_name, parent_email: r.parent_email, kind: kind, subject: subject, message: message } });\n}\nreturn out;"
+      },
+      "id": "0fea7ae6-f6ff-496d-a6f2-268afba05932",
+      "name": "Find Reminders Due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.parent_email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b9d4e8a4-6c15-4752-95d6-5f8aec17eafd",
+      "name": "Email Parent: Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        352
+      ],
+      "webhookId": "cfc7dc17-c8d1-4887-8f99-e4e1b2fa0200",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZNAowWHmHUhbyOGe",
+          "cachedResultName": "child_vaccinations"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "child_key",
+              "keyValue": "={{ $(\"Find Reminders Due\").item.json.child_key }}"
+            },
+            {
+              "keyName": "vaccine_name",
+              "keyValue": "={{ $(\"Find Reminders Due\").item.json.vaccine_name }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_reminded": "={{ $now.setZone(\"Asia/Kolkata\").toFormat(\"yyyy-LL-dd\") }}"
+          },
+          "schema": [
+            {
+              "id": "last_reminded",
+              "displayName": "last_reminded",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45e70e9a-3625-4530-ab18-f0f50d899c45",
+      "name": "Mark Reminded",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Record a Vaccine Given",
+        "formDescription": "Clinic staff: record a vaccine so reminders stop and the parent is thanked.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Parent Email",
+              "fieldType": "email",
+              "fieldName": "parent_email",
+              "placeholder": "Email used at registration",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Child Name",
+              "fieldName": "child_name",
+              "placeholder": "Child name as registered",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Vaccine",
+              "fieldType": "dropdown",
+              "fieldName": "vaccine",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "BCG vaccine"
+                  },
+                  {
+                    "option": "Hepatitis B birth dose"
+                  },
+                  {
+                    "option": "OPV 0 (oral polio)"
+                  },
+                  {
+                    "option": "Six-week vaccines"
+                  },
+                  {
+                    "option": "Ten-week vaccines"
+                  },
+                  {
+                    "option": "Fourteen-week vaccines"
+                  },
+                  {
+                    "option": "Measles-Rubella dose 1"
+                  },
+                  {
+                    "option": "Boosters and Measles-Rubella dose 2"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Date Given",
+              "fieldType": "date",
+              "fieldName": "date_given",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Record vaccine",
+          "path": "vaccine-given",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Recorded. The parent will be emailed."
+            }
+          }
+        }
+      },
+      "id": "cfaebe88-cf26-435a-9473-09636b702dbe",
+      "name": "Vaccine Given",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        448
+      ],
+      "webhookId": "6cc101c9-84d5-4bc6-b7e9-a4e48a40ab66"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZNAowWHmHUhbyOGe",
+          "cachedResultName": "child_vaccinations"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "child_key",
+              "keyValue": "={{ String($json.parent_email || \"\").trim().toLowerCase() + \"|\" + String($json.child_name || \"\").trim().toLowerCase() }}"
+            },
+            {
+              "keyName": "vaccine_name",
+              "keyValue": "={{ $json.vaccine }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "2f8aca6a-6a7c-4ddb-a374-7291481a9618",
+      "name": "Find Vaccination",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        672
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.id }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "242c4865-74aa-4e4c-880d-6dc611c0304e",
+      "name": "Vaccination Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZNAowWHmHUhbyOGe",
+          "cachedResultName": "child_vaccinations"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "child_key",
+              "keyValue": "={{ $json.child_key }}"
+            },
+            {
+              "keyName": "vaccine_name",
+              "keyValue": "={{ $json.vaccine_name }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Given",
+            "given_date": "={{ $(\"Vaccine Given\").first().json.date_given }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "given_date",
+              "displayName": "given_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0427fba-81ae-4d5e-9901-b163fa519397",
+      "name": "Mark As Given",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ZNAowWHmHUhbyOGe",
+          "cachedResultName": "child_vaccinations"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "child_key",
+              "keyValue": "={{ $(\"Find Vaccination\").first().json.child_key }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "39e75611-7082-454b-ae40-2649228d563d",
+      "name": "Get Child Pending Vaccines",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        576
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const given = $('Find Vaccination').first().json;\nconst form = $('Vaccine Given').first().json;\nconst pending = [];\nfor (const item of $input.all()) {\n  if (item.json && item.json.id && item.json.vaccine_name) pending.push(item.json);\n}\npending.sort(function (a, b) { return String(a.due_date).localeCompare(String(b.due_date)); });\n\nlet nextLine = 'All vaccines on our schedule are now complete. Well done!';\nif (pending.length > 0) {\n  const n = pending[0];\n  const p = String(n.due_date).split('-');\n  const label = $now.setZone('Asia/Kolkata').set({ year: Number(p[0]), month: Number(p[1]), day: Number(p[2]) }).toFormat('dd LLL yyyy');\n  nextLine = 'The next vaccine is <b>' + n.vaccine_name + '</b>, due on <b>' + label + '</b>.';\n}\nconst message = '<p>Dear ' + given.parent_name + ',</p><p>Thank you. The <b>' + given.vaccine_name + '</b> for <b>' + given.child_name + '</b> has been recorded as given on ' + form.date_given + '.</p><p>' + nextLine + '</p>';\nreturn [{ json: {\n  to: given.parent_email,\n  subject: 'Vaccine recorded for ' + given.child_name,\n  message: message\n} }];"
+      },
+      "id": "266fc75a-c8f6-499a-81c1-2f904879dd72",
+      "name": "Build Thank You",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9647a2f3-e51d-4a7f-9e47-639b13d34bcd",
+      "name": "Email Parent: Thank You",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        576
+      ],
+      "webhookId": "0ea4a532-fbe3-43f7-abc0-91646bb46be0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "Vaccine record not found",
+        "message": "=<p>A vaccine could not be recorded because no matching pending vaccine was found.</p><ul><li><b>Parent email:</b> {{ $(\"Vaccine Given\").first().json.parent_email }}</li><li><b>Child:</b> {{ $(\"Vaccine Given\").first().json.child_name }}</li><li><b>Vaccine:</b> {{ $(\"Vaccine Given\").first().json.vaccine }}</li></ul><p>Check the spelling, or whether it was already recorded.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a3307193-3cf5-46fa-be59-ea8307d48bc3",
+      "name": "Email Clinic: Record Not Found",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        768
+      ],
+      "webhookId": "5b135458-da58-4571-838e-1e811f0924b3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Child Registration": {
+      "main": [
+        [
+          {
+            "node": "Build Vaccine Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Vaccine Rows": {
+      "main": [
+        [
+          {
+            "node": "Save Vaccinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Vaccinations": {
+      "main": [
+        [
+          {
+            "node": "Email Parent: Vaccine Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Check": {
+      "main": [
+        [
+          {
+            "node": "Get Pending Vaccinations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Vaccinations": {
+      "main": [
+        [
+          {
+            "node": "Find Reminders Due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Reminders Due": {
+      "main": [
+        [
+          {
+            "node": "Email Parent: Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Parent: Reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark Reminded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vaccine Given": {
+      "main": [
+        [
+          {
+            "node": "Find Vaccination",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Vaccination": {
+      "main": [
+        [
+          {
+            "node": "Vaccination Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vaccination Found?": {
+      "main": [
+        [
+          {
+            "node": "Mark As Given",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Clinic: Record Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark As Given": {
+      "main": [
+        [
+          {
+            "node": "Get Child Pending Vaccines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Child Pending Vaccines": {
+      "main": [
+        [
+          {
+            "node": "Build Thank You",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Thank You": {
+      "main": [
+        [
+          {
+            "node": "Email Parent: Thank You",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "89b239ea-d049-4dd4-a4ce-e76cd6f59126",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [
+    {
+      "id": "7d4a911c-e8f7-4314-a813-2089ecfcfb91",
+      "name": "Register child and send calendar",
+      "nodeIds": [
+        "b168ea24-2068-40b1-8e94-251850bb2624",
+        "02eef3ea-d424-4d73-9721-47ae24372f87",
+        "bb5aa625-eaa8-4e58-94e0-3a4481d3f274"
+      ],
+      "description": "Works out each vaccine due date from the date of birth, saves them, and emails the parent the calendar"
+    },
+    {
+      "id": "e2c389a4-2008-4f7f-a40a-ad0d00b9e7bb",
+      "name": "Daily reminders",
+      "nodeIds": [
+        "ed547e70-5a45-4b5d-aaa6-ea977054ffbe",
+        "0fea7ae6-f6ff-496d-a6f2-268afba05932",
+        "b9d4e8a4-6c15-4752-95d6-5f8aec17eafd",
+        "45e70e9a-3625-4530-ab18-f0f50d899c45"
+      ],
+      "description": "Every morning finds vaccines due in 7 days, due today or overdue, emails the parent, and records the reminder"
+    },
+    {
+      "id": "948c4478-3b67-4094-913b-139a7271f661",
+      "name": "Record vaccine given",
+      "nodeIds": [
+        "2f8aca6a-6a7c-4ddb-a374-7291481a9618",
+        "242c4865-74aa-4e4c-880d-6dc611c0304e",
+        "e0427fba-81ae-4d5e-9901-b163fa519397",
+        "39e75611-7082-454b-ae40-2649228d563d",
+        "266fc75a-c8f6-499a-81c1-2f904879dd72",
+        "9647a2f3-e51d-4a7f-9e47-639b13d34bcd",
+        "a3307193-3cf5-46fa-be59-ea8307d48bc3"
+      ],
+      "description": "Clinic records a vaccine as given, reminders stop, and the parent gets a thank-you with the next due vaccine"
+    }
+  ],
+  "id": "aJVJ84yRRi0vD2AD",
+  "tags": []
+}

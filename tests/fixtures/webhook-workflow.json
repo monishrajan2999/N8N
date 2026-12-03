@@ -1,0 +1,79 @@
+{
+  "name": "Lead Enrichment",
+  "id": "wf123",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": { "content": "## Lead enrichment\nLooks up a company and scores the lead." },
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-enrich",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "webhookId": "abc-123",
+      "credentials": { "httpHeaderAuth": { "id": "1", "name": "Hub key" } },
+      "position": [200, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [{ "leftValue": "={{ $json.body.email }}", "operator": { "type": "string", "operation": "notEmpty" } }]
+        }
+      },
+      "name": "Has email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [400, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "name": "domain", "value": "={{ $json.body.company.domain.toLowerCase() }}", "type": "string" },
+            { "name": "size", "value": "={{ $json[\"body\"][\"employees\"] }}", "type": "number" }
+          ]
+        }
+      },
+      "name": "Prepare",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [600, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const notes = $('Webhook').first().json.body.notes;\nreturn [{ json: { score: $json.size > 50 ? 80 : 20, notes, ref: $json.body } }];"
+      },
+      "name": "Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 0]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ $json }}" },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 0]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Has email?", "type": "main", "index": 0 }]] },
+    "Has email?": { "main": [[{ "node": "Prepare", "type": "main", "index": 0 }], []] },
+    "Prepare": { "main": [[{ "node": "Score", "type": "main", "index": 0 }]] },
+    "Score": { "main": [[{ "node": "Respond", "type": "main", "index": 0 }]] }
+  },
+  "pinData": {
+    "Webhook": [{ "json": { "headers": {}, "query": {}, "body": { "email": "a@b.co", "employees": 120, "company": { "domain": "b.co" } } } }]
+  }
+}

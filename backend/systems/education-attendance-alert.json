@@ -1,0 +1,400 @@
+{
+  "id": "education-attendance-alert",
+  "name": "Attendance and performance alert",
+  "description": "Upload the student CSV. Students below the attendance or marks minimum are rated Medium or High risk and their parents are emailed.",
+  "group": "Education Dept",
+  "accent": "#0369a1",
+  "order": 21,
+  "envPrefix": "N8N_EDUCATION_ATTENDANCE_ALERT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST",
+    "timeoutMs": 600000
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Access Denied, Done, Alerts Cancelled."
+  },
+  "inputs": [
+    {
+      "name": "Access Code",
+      "label": "Access Code",
+      "type": "password",
+      "required": true,
+      "formField": "field-0",
+      "help": "The access code set in the workflow (ask the workflow owner)."
+    },
+    {
+      "name": "Report Period",
+      "label": "Report Period",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "Week 12 - Dec 2026"
+    },
+    {
+      "name": "Teacher Email",
+      "label": "Teacher Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2"
+    },
+    {
+      "name": "Student Data",
+      "label": "Student Data",
+      "type": "file",
+      "required": true,
+      "formField": "field-3",
+      "accept": ".csv"
+    },
+    {
+      "name": "Minimum Attendance Percentage",
+      "label": "Minimum Attendance Percentage",
+      "type": "number",
+      "required": false,
+      "formField": "field-4",
+      "default": 75
+    },
+    {
+      "name": "Minimum Average Marks Percentage",
+      "label": "Minimum Average Marks Percentage",
+      "type": "number",
+      "required": false,
+      "formField": "field-5",
+      "default": 40
+    },
+    {
+      "name": "Send Mode",
+      "label": "Send Mode",
+      "type": "select",
+      "required": true,
+      "formField": "field-6",
+      "default": "Review first, then send",
+      "options": [
+        {
+          "label": "Review first, then send",
+          "value": "Review first, then send"
+        },
+        {
+          "label": "Send to parents automatically",
+          "value": "Send to parents automatically"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/Education Dept - Attendance and Performance Alert.json",
+    "workflowName": "Education Dept - Attendance and Performance Alert",
+    "workflowId": "kSqcoX4KMWMpoKKX",
+    "active": true,
+    "triggerNode": "Attendance Upload Page",
+    "productionPath": "/form/education-attendance-alert",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T12:18:43.596Z"
+  },
+  "icon": "chart",
+  "baseUrlEnv": "N8N_FRIEND_BASE_URL",
+  "pausedText": "The student data was checked and saved. A summary with Approve / Disapprove buttons was emailed to the teacher.\nOnce the teacher approves, each at-risk student's parent is emailed and the teacher gets a final report.",
+  "about": {
+    "summary": "Rates each student OK, Medium or High risk from attendance and average marks, then emails the parents of at-risk students.",
+    "steps": [
+      "Checks the access code; a wrong code shows \"Access denied\".",
+      "Reads the CSV (student_id, student_name, class_name, parent_email, attendance_percentage, average_marks; parent_name optional) and rejects invalid or duplicate rows.",
+      "Marks a student Medium if attendance or marks is below the minimum, High if both are.",
+      "Saves every valid row in the n8n data table \"attendance_records\" and checks \"alert_log\" for parents already alerted this period.",
+      "Review mode: emails the teacher a summary with Approve / Disapprove and waits. Automatic mode: goes straight on.",
+      "Emails each at-risk student's parent privately, 2 seconds apart, and logs each sent alert.",
+      "Emails the teacher a final report with the High-risk follow-up list."
+    ],
+    "alsoInWorkflow": [
+      "If the teacher disapproves, no parent is emailed; the records stay saved."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Attendance Upload Page",
+        "kind": "form",
+        "x": 0,
+        "y": 80,
+        "start": true
+      },
+      {
+        "name": "Config",
+        "kind": "set",
+        "x": 432,
+        "y": 352
+      },
+      {
+        "name": "Access Code Correct?",
+        "kind": "condition",
+        "x": 656,
+        "y": 352
+      },
+      {
+        "name": "Read Student Data",
+        "kind": "step",
+        "x": 880,
+        "y": 256
+      },
+      {
+        "name": "Validate and Classify",
+        "kind": "code",
+        "x": 1104,
+        "y": 256
+      },
+      {
+        "name": "Save Records",
+        "kind": "table",
+        "x": 1328,
+        "y": 256
+      },
+      {
+        "name": "Get Alert Log",
+        "kind": "table",
+        "x": 1552,
+        "y": 256
+      },
+      {
+        "name": "Build Teacher Summary",
+        "kind": "code",
+        "x": 1776,
+        "y": 256
+      },
+      {
+        "name": "Review First?",
+        "kind": "condition",
+        "x": 3008,
+        "y": -64
+      },
+      {
+        "name": "Send Summary for Approval",
+        "kind": "email",
+        "x": 2192,
+        "y": 192
+      },
+      {
+        "name": "Teacher Approved?",
+        "kind": "condition",
+        "x": 2416,
+        "y": 192
+      },
+      {
+        "name": "Select Students to Alert",
+        "kind": "code",
+        "x": 2640,
+        "y": 192
+      },
+      {
+        "name": "Any Students to Alert?",
+        "kind": "condition",
+        "x": 2864,
+        "y": 192
+      },
+      {
+        "name": "Get Sent Alerts",
+        "kind": "table",
+        "x": 3024,
+        "y": 192
+      },
+      {
+        "name": "Build Final Report",
+        "kind": "code",
+        "x": 3248,
+        "y": 192
+      },
+      {
+        "name": "Email Teacher Final Report",
+        "kind": "email",
+        "x": 3472,
+        "y": 192
+      },
+      {
+        "name": "Done",
+        "kind": "form",
+        "x": 3696,
+        "y": 192
+      },
+      {
+        "name": "Email Parent",
+        "kind": "email",
+        "x": 2496,
+        "y": 272
+      },
+      {
+        "name": "Email Sent?",
+        "kind": "condition",
+        "x": 2720,
+        "y": 208
+      },
+      {
+        "name": "Log Alert",
+        "kind": "table",
+        "x": 2944,
+        "y": 128
+      },
+      {
+        "name": "Update Record Status",
+        "kind": "table",
+        "x": 3168,
+        "y": 128
+      },
+      {
+        "name": "Wait Between Emails",
+        "kind": "step",
+        "x": 3392,
+        "y": 208
+      },
+      {
+        "name": "Each Student",
+        "kind": "step",
+        "x": 3616,
+        "y": 272
+      },
+      {
+        "name": "Alerts Cancelled",
+        "kind": "form",
+        "x": 2640,
+        "y": 384
+      },
+      {
+        "name": "Access Denied",
+        "kind": "form",
+        "x": 880,
+        "y": 448
+      }
+    ],
+    "edges": [
+      {
+        "from": "Attendance Upload Page",
+        "to": "Config"
+      },
+      {
+        "from": "Config",
+        "to": "Access Code Correct?"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Read Student Data",
+        "label": "yes"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Access Denied",
+        "label": "no"
+      },
+      {
+        "from": "Read Student Data",
+        "to": "Validate and Classify"
+      },
+      {
+        "from": "Validate and Classify",
+        "to": "Save Records"
+      },
+      {
+        "from": "Save Records",
+        "to": "Get Alert Log"
+      },
+      {
+        "from": "Get Alert Log",
+        "to": "Build Teacher Summary"
+      },
+      {
+        "from": "Build Teacher Summary",
+        "to": "Review First?"
+      },
+      {
+        "from": "Review First?",
+        "to": "Send Summary for Approval",
+        "label": "yes"
+      },
+      {
+        "from": "Review First?",
+        "to": "Select Students to Alert",
+        "label": "no"
+      },
+      {
+        "from": "Send Summary for Approval",
+        "to": "Teacher Approved?"
+      },
+      {
+        "from": "Teacher Approved?",
+        "to": "Select Students to Alert",
+        "label": "yes"
+      },
+      {
+        "from": "Teacher Approved?",
+        "to": "Alerts Cancelled",
+        "label": "no"
+      },
+      {
+        "from": "Select Students to Alert",
+        "to": "Any Students to Alert?"
+      },
+      {
+        "from": "Any Students to Alert?",
+        "to": "Each Student",
+        "label": "yes"
+      },
+      {
+        "from": "Any Students to Alert?",
+        "to": "Get Sent Alerts",
+        "label": "no"
+      },
+      {
+        "from": "Get Sent Alerts",
+        "to": "Build Final Report"
+      },
+      {
+        "from": "Build Final Report",
+        "to": "Email Teacher Final Report"
+      },
+      {
+        "from": "Email Teacher Final Report",
+        "to": "Done"
+      },
+      {
+        "from": "Email Parent",
+        "to": "Email Sent?"
+      },
+      {
+        "from": "Email Sent?",
+        "to": "Log Alert",
+        "label": "yes"
+      },
+      {
+        "from": "Email Sent?",
+        "to": "Wait Between Emails",
+        "label": "no"
+      },
+      {
+        "from": "Log Alert",
+        "to": "Update Record Status"
+      },
+      {
+        "from": "Update Record Status",
+        "to": "Wait Between Emails"
+      },
+      {
+        "from": "Wait Between Emails",
+        "to": "Each Student"
+      },
+      {
+        "from": "Each Student",
+        "to": "Get Sent Alerts"
+      },
+      {
+        "from": "Each Student",
+        "to": "Email Parent"
+      }
+    ]
+  },
+  "form": {
+    "path": "education-attendance-alert",
+    "submittedText": "",
+    "buttonLabel": null,
+    "multiStep": true
+  }
+}

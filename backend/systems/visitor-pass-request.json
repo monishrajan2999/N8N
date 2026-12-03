@@ -1,0 +1,460 @@
+{
+  "id": "visitor-pass-request",
+  "name": "Hospital Visitor Pass Request",
+  "description": "Request a pass to visit a patient. You will get an email once the ward decides.",
+  "group": "Visitor Pass and Visiting Hours",
+  "accent": "#1d4ed8",
+  "order": 6,
+  "envPrefix": "N8N_VISITOR_PASS_REQUEST",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Choose Visit Time Page, Show No Visit Times Page, Show Request Rejected Page, Show Request Sent Page."
+  },
+  "inputs": [
+    {
+      "name": "visitor_name",
+      "label": "Visitor Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "Your full name"
+    },
+    {
+      "name": "visitor_phone",
+      "label": "Visitor Phone",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "10-digit mobile number"
+    },
+    {
+      "name": "visitor_email",
+      "label": "Visitor Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2",
+      "placeholder": "name@example.com"
+    },
+    {
+      "name": "id_type",
+      "label": "ID Type",
+      "type": "select",
+      "required": true,
+      "formField": "field-3",
+      "options": [
+        {
+          "label": "Aadhaar",
+          "value": "Aadhaar"
+        },
+        {
+          "label": "Driving Licence",
+          "value": "Driving Licence"
+        },
+        {
+          "label": "Voter ID",
+          "value": "Voter ID"
+        },
+        {
+          "label": "Passport",
+          "value": "Passport"
+        }
+      ]
+    },
+    {
+      "name": "patient_name",
+      "label": "Patient Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-4",
+      "placeholder": "Patient full name"
+    },
+    {
+      "name": "patient_id",
+      "label": "Patient ID",
+      "type": "text",
+      "required": true,
+      "formField": "field-5",
+      "placeholder": "e.g. PT-2026-0001"
+    },
+    {
+      "name": "ward",
+      "label": "Ward",
+      "type": "select",
+      "required": true,
+      "formField": "field-6",
+      "options": [
+        {
+          "label": "ICU",
+          "value": "ICU"
+        },
+        {
+          "label": "General Ward",
+          "value": "General Ward"
+        },
+        {
+          "label": "Maternity",
+          "value": "Maternity"
+        },
+        {
+          "label": "Isolation Ward",
+          "value": "Isolation Ward"
+        }
+      ]
+    },
+    {
+      "name": "relationship",
+      "label": "Relationship to Patient",
+      "type": "select",
+      "required": true,
+      "formField": "field-7",
+      "options": [
+        {
+          "label": "Spouse",
+          "value": "Spouse"
+        },
+        {
+          "label": "Parent",
+          "value": "Parent"
+        },
+        {
+          "label": "Child",
+          "value": "Child"
+        },
+        {
+          "label": "Sibling",
+          "value": "Sibling"
+        },
+        {
+          "label": "Friend",
+          "value": "Friend"
+        },
+        {
+          "label": "Other",
+          "value": "Other"
+        }
+      ]
+    },
+    {
+      "name": "visit_date",
+      "label": "Visit Date",
+      "type": "date",
+      "required": true,
+      "formField": "field-8"
+    }
+  ],
+  "notes": [
+    "This form has 2 pages. The hub shows the later pages as steps, with the choices n8n builds for them."
+  ],
+  "source": {
+    "file": "workflows/visitor-pass-and-visiting-hours.json",
+    "workflowName": "Visitor Pass and Visiting Hours",
+    "workflowId": "DD9iD3cyoktXMhQL",
+    "active": false,
+    "triggerNode": "Visit Request",
+    "productionPath": "/form/visitor-pass-request",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.753Z"
+  },
+  "icon": "badge",
+  "about": {
+    "summary": "Lets a visitor request a pass to see a patient. The ward's rules are checked, and the ward nurse approves or declines by email.",
+    "steps": [
+      "You enter the visitor's details, the patient, ward, relationship and visit date.",
+      "The workflow reads the ward's visiting rules and offers the times inside visiting hours for that date. If none are left, it tells you why.",
+      "You pick a time. The workflow checks the rules again: visits allowed, date and time not passed, inside visiting hours, and the patient's daily visitor limit.",
+      "If a rule fails, you see the reason and the visitor is emailed it too.",
+      "If all rules pass, the request gets a pass number and is saved. The ward nurse is emailed Approve and Decline links, the visitor is emailed \"request received\", and you see \"Request sent\"."
+    ],
+    "alsoInWorkflow": [
+      "When the nurse clicks Approve or Decline in that email, the decision is saved and the visitor is emailed the pass or the decline."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Visit Request",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Get Ward Rule",
+        "kind": "table",
+        "x": 272,
+        "y": 128
+      },
+      {
+        "name": "Get Patient Visits",
+        "kind": "table",
+        "x": 496,
+        "y": 128
+      },
+      {
+        "name": "Get Last Pass Number",
+        "kind": "table",
+        "x": 720,
+        "y": 128
+      },
+      {
+        "name": "Check Rules",
+        "kind": "code",
+        "x": 944,
+        "y": 128
+      },
+      {
+        "name": "Rules Passed?",
+        "kind": "condition",
+        "x": 1728,
+        "y": 352
+      },
+      {
+        "name": "Save Visit Request",
+        "kind": "table",
+        "x": 1024,
+        "y": 128
+      },
+      {
+        "name": "Email Ward: Approve or Decline",
+        "kind": "email",
+        "x": 1248,
+        "y": 128
+      },
+      {
+        "name": "Email Visitor: Request Received",
+        "kind": "email",
+        "x": 1472,
+        "y": 128
+      },
+      {
+        "name": "Email Visitor: Cannot Book",
+        "kind": "email",
+        "x": 1024,
+        "y": 320
+      },
+      {
+        "name": "Decision Link",
+        "kind": "webhook",
+        "x": 0,
+        "y": 224,
+        "other": true
+      },
+      {
+        "name": "Find Request",
+        "kind": "table",
+        "x": 272,
+        "y": 544,
+        "other": true
+      },
+      {
+        "name": "Request Pending?",
+        "kind": "condition",
+        "x": 496,
+        "y": 544,
+        "other": true
+      },
+      {
+        "name": "Record Decision",
+        "kind": "table",
+        "x": 720,
+        "y": 448,
+        "other": true
+      },
+      {
+        "name": "Approved?",
+        "kind": "condition",
+        "x": 944,
+        "y": 448,
+        "other": true
+      },
+      {
+        "name": "Email Visitor: Pass",
+        "kind": "email",
+        "x": 1168,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Respond: Approved",
+        "kind": "reply",
+        "x": 1392,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Visitor: Declined",
+        "kind": "email",
+        "x": 1168,
+        "y": 544,
+        "other": true
+      },
+      {
+        "name": "Respond: Declined",
+        "kind": "reply",
+        "x": 1392,
+        "y": 544,
+        "other": true
+      },
+      {
+        "name": "Respond: Already Decided",
+        "kind": "reply",
+        "x": 720,
+        "y": 640,
+        "other": true
+      },
+      {
+        "name": "Build Visit Time Options",
+        "kind": "code",
+        "x": 320,
+        "y": -112
+      },
+      {
+        "name": "Visit Times Available?",
+        "kind": "condition",
+        "x": 544,
+        "y": -112
+      },
+      {
+        "name": "Choose Visit Time Page",
+        "kind": "form",
+        "x": 768,
+        "y": -112
+      },
+      {
+        "name": "Show No Visit Times Page",
+        "kind": "form",
+        "x": 768,
+        "y": -304
+      },
+      {
+        "name": "Show Request Sent Page",
+        "kind": "form",
+        "x": 1696,
+        "y": 128
+      },
+      {
+        "name": "Show Request Rejected Page",
+        "kind": "form",
+        "x": 1248,
+        "y": 320
+      }
+    ],
+    "edges": [
+      {
+        "from": "Visit Request",
+        "to": "Get Ward Rule"
+      },
+      {
+        "from": "Get Patient Visits",
+        "to": "Get Last Pass Number"
+      },
+      {
+        "from": "Get Last Pass Number",
+        "to": "Check Rules"
+      },
+      {
+        "from": "Check Rules",
+        "to": "Rules Passed?"
+      },
+      {
+        "from": "Rules Passed?",
+        "to": "Save Visit Request",
+        "label": "yes"
+      },
+      {
+        "from": "Rules Passed?",
+        "to": "Email Visitor: Cannot Book",
+        "label": "no"
+      },
+      {
+        "from": "Save Visit Request",
+        "to": "Email Ward: Approve or Decline"
+      },
+      {
+        "from": "Email Ward: Approve or Decline",
+        "to": "Email Visitor: Request Received"
+      },
+      {
+        "from": "Decision Link",
+        "to": "Find Request"
+      },
+      {
+        "from": "Find Request",
+        "to": "Request Pending?"
+      },
+      {
+        "from": "Request Pending?",
+        "to": "Record Decision",
+        "label": "yes"
+      },
+      {
+        "from": "Request Pending?",
+        "to": "Respond: Already Decided",
+        "label": "no"
+      },
+      {
+        "from": "Record Decision",
+        "to": "Approved?"
+      },
+      {
+        "from": "Approved?",
+        "to": "Email Visitor: Pass",
+        "label": "yes"
+      },
+      {
+        "from": "Approved?",
+        "to": "Email Visitor: Declined",
+        "label": "no"
+      },
+      {
+        "from": "Email Visitor: Pass",
+        "to": "Respond: Approved"
+      },
+      {
+        "from": "Email Visitor: Declined",
+        "to": "Respond: Declined"
+      },
+      {
+        "from": "Get Ward Rule",
+        "to": "Build Visit Time Options"
+      },
+      {
+        "from": "Build Visit Time Options",
+        "to": "Visit Times Available?"
+      },
+      {
+        "from": "Visit Times Available?",
+        "to": "Choose Visit Time Page",
+        "label": "yes"
+      },
+      {
+        "from": "Visit Times Available?",
+        "to": "Show No Visit Times Page",
+        "label": "no"
+      },
+      {
+        "from": "Choose Visit Time Page",
+        "to": "Get Patient Visits"
+      },
+      {
+        "from": "Email Visitor: Request Received",
+        "to": "Show Request Sent Page"
+      },
+      {
+        "from": "Email Visitor: Cannot Book",
+        "to": "Show Request Rejected Page"
+      }
+    ]
+  },
+  "form": {
+    "path": "visitor-pass-request",
+    "submittedText": "",
+    "buttonLabel": "Next: choose visit time",
+    "multiStep": true
+  }
+}

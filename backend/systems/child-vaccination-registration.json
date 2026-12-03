@@ -1,0 +1,283 @@
+{
+  "id": "child-vaccination-registration",
+  "name": "Child Vaccination Registration",
+  "description": "Register your child once. We will email you the full vaccine calendar and remind you before each due date.",
+  "group": "Child Vaccination Reminders",
+  "accent": "#6d28d9",
+  "order": 4,
+  "envPrefix": "N8N_CHILD_VACCINATION_REGISTRATION",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms with: \"Thank you. Your child is registered and the vaccine calendar has been emailed to you.\""
+  },
+  "inputs": [
+    {
+      "name": "parent_name",
+      "label": "Parent Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "Parent or guardian name"
+    },
+    {
+      "name": "parent_email",
+      "label": "Parent Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "name@example.com"
+    },
+    {
+      "name": "parent_phone",
+      "label": "Parent Phone",
+      "type": "text",
+      "required": true,
+      "formField": "field-2",
+      "placeholder": "10-digit mobile number"
+    },
+    {
+      "name": "child_name",
+      "label": "Child Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-3",
+      "placeholder": "Child name"
+    },
+    {
+      "name": "date_of_birth",
+      "label": "Child Date of Birth",
+      "type": "date",
+      "required": true,
+      "formField": "field-4"
+    },
+    {
+      "name": "consent",
+      "label": "Consent",
+      "type": "multiselect",
+      "required": true,
+      "formField": "field-5",
+      "options": [
+        {
+          "label": "I agree to receive vaccination reminders by email",
+          "value": "I agree to receive vaccination reminders by email"
+        }
+      ],
+      "asArray": true
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/child-vaccination-reminders.json",
+    "workflowName": "Child Vaccination Reminders",
+    "workflowId": "aJVJ84yRRi0vD2AD",
+    "active": false,
+    "triggerNode": "Child Registration",
+    "productionPath": "/form/child-vaccination-registration",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.746Z"
+  },
+  "icon": "syringe",
+  "about": {
+    "summary": "Registers a child and emails the parent a vaccine calendar worked out from the child's date of birth.",
+    "steps": [
+      "You enter the parent's name, email and phone, the child's name and date of birth, and give consent.",
+      "The workflow works out the due date of each vaccine on its schedule (BCG, Hepatitis B, OPV, 6-, 10- and 14-week vaccines, Measles-Rubella and boosters).",
+      "Each vaccine is saved in the child vaccinations table as pending.",
+      "The parent is emailed the full vaccine calendar."
+    ],
+    "alsoInWorkflow": [
+      "Every day at 8 AM the same workflow checks pending vaccines and emails parents a reminder 7 days before, on the due day, and when a vaccine is overdue."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Child Registration",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Build Vaccine Rows",
+        "kind": "code",
+        "x": 272,
+        "y": 128
+      },
+      {
+        "name": "Save Vaccinations",
+        "kind": "table",
+        "x": 496,
+        "y": 128
+      },
+      {
+        "name": "Email Parent: Vaccine Calendar",
+        "kind": "email",
+        "x": 720,
+        "y": 128
+      },
+      {
+        "name": "Daily Check",
+        "kind": "schedule",
+        "x": 0,
+        "y": 224,
+        "other": true
+      },
+      {
+        "name": "Get Pending Vaccinations",
+        "kind": "table",
+        "x": 272,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Find Reminders Due",
+        "kind": "code",
+        "x": 496,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Parent: Reminder",
+        "kind": "email",
+        "x": 720,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Mark Reminded",
+        "kind": "table",
+        "x": 944,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Vaccine Given",
+        "kind": "form",
+        "x": 0,
+        "y": 448,
+        "other": true
+      },
+      {
+        "name": "Find Vaccination",
+        "kind": "table",
+        "x": 272,
+        "y": 672,
+        "other": true
+      },
+      {
+        "name": "Vaccination Found?",
+        "kind": "condition",
+        "x": 496,
+        "y": 672,
+        "other": true
+      },
+      {
+        "name": "Mark As Given",
+        "kind": "table",
+        "x": 720,
+        "y": 576,
+        "other": true
+      },
+      {
+        "name": "Get Child Pending Vaccines",
+        "kind": "table",
+        "x": 944,
+        "y": 576,
+        "other": true
+      },
+      {
+        "name": "Build Thank You",
+        "kind": "code",
+        "x": 1168,
+        "y": 576,
+        "other": true
+      },
+      {
+        "name": "Email Parent: Thank You",
+        "kind": "email",
+        "x": 1392,
+        "y": 576,
+        "other": true
+      },
+      {
+        "name": "Email Clinic: Record Not Found",
+        "kind": "email",
+        "x": 720,
+        "y": 768,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Child Registration",
+        "to": "Build Vaccine Rows"
+      },
+      {
+        "from": "Build Vaccine Rows",
+        "to": "Save Vaccinations"
+      },
+      {
+        "from": "Save Vaccinations",
+        "to": "Email Parent: Vaccine Calendar"
+      },
+      {
+        "from": "Daily Check",
+        "to": "Get Pending Vaccinations"
+      },
+      {
+        "from": "Get Pending Vaccinations",
+        "to": "Find Reminders Due"
+      },
+      {
+        "from": "Find Reminders Due",
+        "to": "Email Parent: Reminder"
+      },
+      {
+        "from": "Email Parent: Reminder",
+        "to": "Mark Reminded"
+      },
+      {
+        "from": "Vaccine Given",
+        "to": "Find Vaccination"
+      },
+      {
+        "from": "Find Vaccination",
+        "to": "Vaccination Found?"
+      },
+      {
+        "from": "Vaccination Found?",
+        "to": "Mark As Given",
+        "label": "yes"
+      },
+      {
+        "from": "Vaccination Found?",
+        "to": "Email Clinic: Record Not Found",
+        "label": "no"
+      },
+      {
+        "from": "Mark As Given",
+        "to": "Get Child Pending Vaccines"
+      },
+      {
+        "from": "Get Child Pending Vaccines",
+        "to": "Build Thank You"
+      },
+      {
+        "from": "Build Thank You",
+        "to": "Email Parent: Thank You"
+      }
+    ]
+  },
+  "form": {
+    "path": "child-vaccination-registration",
+    "submittedText": "Thank you. Your child is registered and the vaccine calendar has been emailed to you.",
+    "buttonLabel": "Register child",
+    "multiStep": false
+  }
+}

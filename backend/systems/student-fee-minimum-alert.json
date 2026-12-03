@@ -1,0 +1,450 @@
+{
+  "id": "student-fee-minimum-alert",
+  "name": "Fee minimum payment alert",
+  "description": "Upload the fee CSV. Students below the minimum payment are listed and emailed to staff for approval before any student is contacted.",
+  "group": "Education Dept",
+  "accent": "#b45309",
+  "order": 20,
+  "envPrefix": "N8N_STUDENT_FEE_MINIMUM_ALERT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST",
+    "timeoutMs": 600000
+  },
+  "response": {
+    "mode": "lastNode",
+    "description": "Shows n8n form pages after submission: Access Denied Page, Invalid Form Values Page, Cancelled Page, Done."
+  },
+  "inputs": [
+    {
+      "name": "Access Code",
+      "label": "Access Code",
+      "type": "password",
+      "required": true,
+      "formField": "field-0",
+      "help": "The access code set in the workflow (ask the workflow owner)."
+    },
+    {
+      "name": "Term or Fee Name",
+      "label": "Term or Fee Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "Term 2 - 2026"
+    },
+    {
+      "name": "Staff Email",
+      "label": "Staff Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2"
+    },
+    {
+      "name": "Fee Data",
+      "label": "Fee Data",
+      "type": "file",
+      "required": true,
+      "formField": "field-3",
+      "accept": ".csv"
+    },
+    {
+      "name": "Minimum Fee Percentage",
+      "label": "Minimum Fee Percentage",
+      "type": "number",
+      "required": true,
+      "formField": "field-4",
+      "placeholder": "Between 1 and 100",
+      "default": 40
+    },
+    {
+      "name": "Payment Deadline",
+      "label": "Payment Deadline",
+      "type": "date",
+      "required": true,
+      "formField": "field-5"
+    },
+    {
+      "name": "Payment Instructions",
+      "label": "Payment Instructions",
+      "type": "textarea",
+      "required": true,
+      "formField": "field-6",
+      "placeholder": "How and where to pay"
+    },
+    {
+      "name": "Contact Details",
+      "label": "Contact Details",
+      "type": "text",
+      "required": true,
+      "formField": "field-7",
+      "placeholder": "Office name, phone or email for fee questions"
+    },
+    {
+      "name": "Remind Students Already Reminded For This Term",
+      "label": "Remind Students Already Reminded For This Term",
+      "type": "select",
+      "required": false,
+      "formField": "field-8",
+      "default": "No",
+      "options": [
+        {
+          "label": "No",
+          "value": "No"
+        },
+        {
+          "label": "Yes",
+          "value": "Yes"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/Education Dept - Student Fee Minimum Payment Alert.json",
+    "workflowName": "Education Dept - Student Fee Minimum Payment Alert",
+    "workflowId": "d2667ZLKwKBD2ruc",
+    "active": true,
+    "triggerNode": "Fee Alert Page",
+    "productionPath": "/form/student-fee-minimum-alert",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T12:18:43.455Z"
+  },
+  "icon": "wallet",
+  "baseUrlEnv": "N8N_FRIEND_BASE_URL",
+  "pausedText": "The fee data was checked and saved. An approval email with the list of students below the minimum was sent to the staff email.\nOnce staff click Approve, each student gets a reminder and staff receive a final report. If they click Disapprove, no student is emailed.",
+  "about": {
+    "summary": "Checks a fee CSV against a minimum payment percentage and, after staff approval, emails each student who has paid too little.",
+    "steps": [
+      "Checks the access code; a wrong code shows \"Access denied\".",
+      "Checks the form values (valid staff email, percentage 1 to 100, deadline not in the past, CSV uploaded).",
+      "Reads the CSV (student_id, student_name, class_name, student_email, total_fee, amount_paid), flags invalid and duplicate rows, and works out each student's paid %, required amount and shortfall.",
+      "Saves every valid row in the n8n data table \"fee_records\".",
+      "Emails staff a summary and the list of students below the minimum, with Approve / Disapprove buttons, and waits.",
+      "On approval: emails each student below the minimum (skipping those already reminded this term unless chosen), 2 seconds apart, and logs each reminder in \"fee_alert_log\".",
+      "Emails staff a final report (sent, skipped, failed, students who paid nothing)."
+    ],
+    "alsoInWorkflow": [
+      "On disapproval, staff get a \"Cancelled\" email and no student is contacted."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Fee Alert Page",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Config",
+        "kind": "set",
+        "x": 272,
+        "y": 320
+      },
+      {
+        "name": "Access Code Correct?",
+        "kind": "condition",
+        "x": 496,
+        "y": 320
+      },
+      {
+        "name": "Check Form Values",
+        "kind": "code",
+        "x": 720,
+        "y": 224
+      },
+      {
+        "name": "Access Denied Page",
+        "kind": "form",
+        "x": 720,
+        "y": 416
+      },
+      {
+        "name": "Form Values Valid?",
+        "kind": "condition",
+        "x": 944,
+        "y": 224
+      },
+      {
+        "name": "Read Fee Data",
+        "kind": "step",
+        "x": 1168,
+        "y": 128
+      },
+      {
+        "name": "Invalid Form Values Page",
+        "kind": "form",
+        "x": 1168,
+        "y": 320
+      },
+      {
+        "name": "Validate and Calculate",
+        "kind": "code",
+        "x": 800,
+        "y": 128
+      },
+      {
+        "name": "Split Valid Students",
+        "kind": "step",
+        "x": 1024,
+        "y": 128
+      },
+      {
+        "name": "Save Fee Records",
+        "kind": "table",
+        "x": 1248,
+        "y": 128
+      },
+      {
+        "name": "Get Alert Log",
+        "kind": "table",
+        "x": 1472,
+        "y": 128
+      },
+      {
+        "name": "Build Approval List",
+        "kind": "code",
+        "x": 1696,
+        "y": 128
+      },
+      {
+        "name": "Send List to Staff for Approval",
+        "kind": "email",
+        "x": 3344,
+        "y": 80
+      },
+      {
+        "name": "Staff Approved?",
+        "kind": "condition",
+        "x": 3568,
+        "y": 80
+      },
+      {
+        "name": "Select Students to Remind",
+        "kind": "code",
+        "x": 3792,
+        "y": -16
+      },
+      {
+        "name": "Cancelled Notice",
+        "kind": "email",
+        "x": 3792,
+        "y": 176
+      },
+      {
+        "name": "Cancelled Page",
+        "kind": "form",
+        "x": 4016,
+        "y": 176
+      },
+      {
+        "name": "Any Students to Remind?",
+        "kind": "condition",
+        "x": 4512,
+        "y": 448
+      },
+      {
+        "name": "Each Student",
+        "kind": "step",
+        "x": 4736,
+        "y": 320
+      },
+      {
+        "name": "Build Final Report",
+        "kind": "code",
+        "x": 4960,
+        "y": 128
+      },
+      {
+        "name": "Email Student",
+        "kind": "email",
+        "x": 4960,
+        "y": 320
+      },
+      {
+        "name": "Log Reminder",
+        "kind": "table",
+        "x": 5184,
+        "y": 224
+      },
+      {
+        "name": "Update Record Status",
+        "kind": "table",
+        "x": 5344,
+        "y": 272
+      },
+      {
+        "name": "Mark Sent",
+        "kind": "set",
+        "x": 5632,
+        "y": 224
+      },
+      {
+        "name": "Wait 2 Seconds",
+        "kind": "step",
+        "x": 5856,
+        "y": 400
+      },
+      {
+        "name": "Mark Failed",
+        "kind": "set",
+        "x": 5632,
+        "y": 416
+      },
+      {
+        "name": "Email Staff Final Report",
+        "kind": "email",
+        "x": 5488,
+        "y": 128
+      },
+      {
+        "name": "Done",
+        "kind": "form",
+        "x": 5712,
+        "y": 128
+      }
+    ],
+    "edges": [
+      {
+        "from": "Fee Alert Page",
+        "to": "Config"
+      },
+      {
+        "from": "Config",
+        "to": "Access Code Correct?"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Check Form Values",
+        "label": "yes"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Access Denied Page",
+        "label": "no"
+      },
+      {
+        "from": "Check Form Values",
+        "to": "Form Values Valid?"
+      },
+      {
+        "from": "Form Values Valid?",
+        "to": "Read Fee Data",
+        "label": "yes"
+      },
+      {
+        "from": "Form Values Valid?",
+        "to": "Invalid Form Values Page",
+        "label": "no"
+      },
+      {
+        "from": "Read Fee Data",
+        "to": "Validate and Calculate"
+      },
+      {
+        "from": "Validate and Calculate",
+        "to": "Split Valid Students"
+      },
+      {
+        "from": "Split Valid Students",
+        "to": "Save Fee Records"
+      },
+      {
+        "from": "Save Fee Records",
+        "to": "Get Alert Log"
+      },
+      {
+        "from": "Get Alert Log",
+        "to": "Build Approval List"
+      },
+      {
+        "from": "Build Approval List",
+        "to": "Send List to Staff for Approval"
+      },
+      {
+        "from": "Send List to Staff for Approval",
+        "to": "Staff Approved?"
+      },
+      {
+        "from": "Staff Approved?",
+        "to": "Select Students to Remind",
+        "label": "yes"
+      },
+      {
+        "from": "Staff Approved?",
+        "to": "Cancelled Notice",
+        "label": "no"
+      },
+      {
+        "from": "Select Students to Remind",
+        "to": "Any Students to Remind?"
+      },
+      {
+        "from": "Cancelled Notice",
+        "to": "Cancelled Page"
+      },
+      {
+        "from": "Any Students to Remind?",
+        "to": "Each Student",
+        "label": "yes"
+      },
+      {
+        "from": "Any Students to Remind?",
+        "to": "Build Final Report",
+        "label": "no"
+      },
+      {
+        "from": "Each Student",
+        "to": "Build Final Report"
+      },
+      {
+        "from": "Each Student",
+        "to": "Email Student"
+      },
+      {
+        "from": "Build Final Report",
+        "to": "Email Staff Final Report"
+      },
+      {
+        "from": "Email Student",
+        "to": "Log Reminder"
+      },
+      {
+        "from": "Email Student",
+        "to": "Mark Failed"
+      },
+      {
+        "from": "Log Reminder",
+        "to": "Update Record Status"
+      },
+      {
+        "from": "Update Record Status",
+        "to": "Mark Sent"
+      },
+      {
+        "from": "Mark Sent",
+        "to": "Wait 2 Seconds"
+      },
+      {
+        "from": "Wait 2 Seconds",
+        "to": "Each Student"
+      },
+      {
+        "from": "Mark Failed",
+        "to": "Wait 2 Seconds"
+      },
+      {
+        "from": "Email Staff Final Report",
+        "to": "Done"
+      }
+    ]
+  },
+  "form": {
+    "path": "student-fee-minimum-alert",
+    "submittedText": "",
+    "buttonLabel": null,
+    "multiStep": true
+  }
+}

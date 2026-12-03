@@ -1,0 +1,415 @@
+{
+  "id": "education-answer-script-evaluator",
+  "name": "Answer script evaluator",
+  "description": "Upload a marking scheme CSV and a student answers CSV. Every student is marked automatically (keyword and option matching, no AI) and emailed their result.",
+  "group": "Education Dept",
+  "accent": "#7c3aed",
+  "order": 22,
+  "envPrefix": "N8N_EDUCATION_ANSWER_SCRIPT_EVALUATOR",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST",
+    "timeoutMs": 600000
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Access Denied, Done, Sending Cancelled."
+  },
+  "inputs": [
+    {
+      "name": "Access Code",
+      "label": "Access Code",
+      "type": "password",
+      "required": true,
+      "formField": "field-0",
+      "help": "The access code set in the workflow (ask the workflow owner)."
+    },
+    {
+      "name": "Exam Title",
+      "label": "Exam Title",
+      "type": "text",
+      "required": true,
+      "formField": "field-1"
+    },
+    {
+      "name": "Subject",
+      "label": "Subject",
+      "type": "text",
+      "required": true,
+      "formField": "field-2"
+    },
+    {
+      "name": "Teacher Email",
+      "label": "Teacher Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-3"
+    },
+    {
+      "name": "Marking Scheme",
+      "label": "Marking Scheme",
+      "type": "file",
+      "required": true,
+      "formField": "field-4",
+      "accept": ".csv"
+    },
+    {
+      "name": "Student Answers",
+      "label": "Student Answers",
+      "type": "file",
+      "required": true,
+      "formField": "field-5",
+      "accept": ".csv"
+    },
+    {
+      "name": "Strictness",
+      "label": "Strictness",
+      "type": "select",
+      "required": false,
+      "formField": "field-6",
+      "default": "Normal",
+      "options": [
+        {
+          "label": "Lenient",
+          "value": "Lenient"
+        },
+        {
+          "label": "Normal",
+          "value": "Normal"
+        },
+        {
+          "label": "Strict",
+          "value": "Strict"
+        }
+      ]
+    },
+    {
+      "name": "Pass Percentage",
+      "label": "Pass Percentage",
+      "type": "number",
+      "required": false,
+      "formField": "field-7",
+      "default": 40
+    },
+    {
+      "name": "Send Mode",
+      "label": "Send Mode",
+      "type": "select",
+      "required": false,
+      "formField": "field-8",
+      "default": "Review first, then send",
+      "options": [
+        {
+          "label": "Review first, then send",
+          "value": "Review first, then send"
+        },
+        {
+          "label": "Send to students automatically",
+          "value": "Send to students automatically"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/Education Dept - Free Answer Script Evaluator.json",
+    "workflowName": "Education Dept - Free Answer Script Evaluator",
+    "workflowId": "an6NJIZXbeOAK90N",
+    "active": true,
+    "triggerNode": "Teacher Evaluation Page",
+    "productionPath": "/form/education-answer-script-evaluator",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T12:18:43.733Z"
+  },
+  "icon": "clipboard",
+  "baseUrlEnv": "N8N_FRIEND_BASE_URL",
+  "pausedText": "All students were marked and the marks saved. A summary with Approve and send / Do not send buttons was emailed to the teacher.\nOnce the teacher approves, each student gets a private result email and the teacher gets a final report.",
+  "about": {
+    "summary": "Marks every student's answers from a marking scheme (multiple choice and keyword matching, no AI) and emails each student their result.",
+    "steps": [
+      "Checks the access code; a wrong code shows \"The access code is not correct\".",
+      "Reads both CSVs. Marking scheme: question_no, question, type (mcq or text), max_marks, answer_key, model_answer. Answers: student_id, name, email, Q1, Q2, …",
+      "Stops with a clear error if a column is missing or a scheme row is invalid.",
+      "Marks each student: MCQ by letter, text questions by the share of key words found (answer_key words separated by |). Strictness Lenient / Normal / Strict changes partial credit.",
+      "Gives a percentage, grade (A/B/C/F) and Pass/Fail, and saves the marks in the n8n data table \"marks\".",
+      "Review mode: emails the teacher a summary and waits for approval. Automatic mode: goes straight on.",
+      "Emails each student their marks with per-question feedback, then emails the teacher a final report."
+    ],
+    "alsoInWorkflow": [
+      "If the teacher clicks \"Do not send\", no student is emailed; the marks stay saved."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Teacher Evaluation Page",
+        "kind": "form",
+        "x": 0,
+        "y": 48,
+        "start": true
+      },
+      {
+        "name": "Config",
+        "kind": "set",
+        "x": 272,
+        "y": 368
+      },
+      {
+        "name": "Access Code Correct?",
+        "kind": "condition",
+        "x": 496,
+        "y": 368
+      },
+      {
+        "name": "Read Marking Scheme",
+        "kind": "step",
+        "x": 720,
+        "y": 176
+      },
+      {
+        "name": "Read Student Answers",
+        "kind": "step",
+        "x": 720,
+        "y": 368
+      },
+      {
+        "name": "Access Denied",
+        "kind": "form",
+        "x": 720,
+        "y": 560
+      },
+      {
+        "name": "Both Files Read",
+        "kind": "step",
+        "x": 944,
+        "y": 272
+      },
+      {
+        "name": "Validate Inputs",
+        "kind": "code",
+        "x": 1168,
+        "y": 272
+      },
+      {
+        "name": "Evaluate All Students",
+        "kind": "code",
+        "x": 800,
+        "y": 176
+      },
+      {
+        "name": "Save Marks",
+        "kind": "table",
+        "x": 1024,
+        "y": 176
+      },
+      {
+        "name": "Build Teacher Summary",
+        "kind": "code",
+        "x": 1248,
+        "y": 176
+      },
+      {
+        "name": "Review First?",
+        "kind": "condition",
+        "x": 1472,
+        "y": 176
+      },
+      {
+        "name": "Teacher Approval",
+        "kind": "email",
+        "x": 1328,
+        "y": 128
+      },
+      {
+        "name": "Approved?",
+        "kind": "condition",
+        "x": 1552,
+        "y": 128
+      },
+      {
+        "name": "Prepare Student Emails",
+        "kind": "code",
+        "x": 1856,
+        "y": 272
+      },
+      {
+        "name": "Sending Cancelled",
+        "kind": "form",
+        "x": 1968,
+        "y": 192
+      },
+      {
+        "name": "Get This Run Marks",
+        "kind": "table",
+        "x": 2384,
+        "y": 128
+      },
+      {
+        "name": "Build Final Report",
+        "kind": "code",
+        "x": 2608,
+        "y": 128
+      },
+      {
+        "name": "Email Teacher Final Report",
+        "kind": "email",
+        "x": 2832,
+        "y": 128
+      },
+      {
+        "name": "Done",
+        "kind": "form",
+        "x": 3056,
+        "y": 128
+      },
+      {
+        "name": "Email Student Result",
+        "kind": "email",
+        "x": 2304,
+        "y": 208
+      },
+      {
+        "name": "Mark Emailed",
+        "kind": "table",
+        "x": 2528,
+        "y": 128
+      },
+      {
+        "name": "Wait 2 Seconds",
+        "kind": "step",
+        "x": 2752,
+        "y": 272
+      },
+      {
+        "name": "Each Student",
+        "kind": "step",
+        "x": 2080,
+        "y": 272
+      }
+    ],
+    "edges": [
+      {
+        "from": "Teacher Evaluation Page",
+        "to": "Config"
+      },
+      {
+        "from": "Config",
+        "to": "Access Code Correct?"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Read Marking Scheme",
+        "label": "yes"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Read Student Answers",
+        "label": "yes"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Access Denied",
+        "label": "no"
+      },
+      {
+        "from": "Read Marking Scheme",
+        "to": "Both Files Read"
+      },
+      {
+        "from": "Read Student Answers",
+        "to": "Both Files Read"
+      },
+      {
+        "from": "Both Files Read",
+        "to": "Validate Inputs"
+      },
+      {
+        "from": "Validate Inputs",
+        "to": "Evaluate All Students"
+      },
+      {
+        "from": "Evaluate All Students",
+        "to": "Save Marks"
+      },
+      {
+        "from": "Save Marks",
+        "to": "Build Teacher Summary"
+      },
+      {
+        "from": "Build Teacher Summary",
+        "to": "Review First?"
+      },
+      {
+        "from": "Review First?",
+        "to": "Teacher Approval",
+        "label": "yes"
+      },
+      {
+        "from": "Review First?",
+        "to": "Prepare Student Emails",
+        "label": "no"
+      },
+      {
+        "from": "Teacher Approval",
+        "to": "Approved?"
+      },
+      {
+        "from": "Approved?",
+        "to": "Prepare Student Emails",
+        "label": "yes"
+      },
+      {
+        "from": "Approved?",
+        "to": "Sending Cancelled",
+        "label": "no"
+      },
+      {
+        "from": "Prepare Student Emails",
+        "to": "Each Student"
+      },
+      {
+        "from": "Get This Run Marks",
+        "to": "Build Final Report"
+      },
+      {
+        "from": "Build Final Report",
+        "to": "Email Teacher Final Report"
+      },
+      {
+        "from": "Email Teacher Final Report",
+        "to": "Done"
+      },
+      {
+        "from": "Email Student Result",
+        "to": "Mark Emailed"
+      },
+      {
+        "from": "Email Student Result",
+        "to": "Wait 2 Seconds"
+      },
+      {
+        "from": "Mark Emailed",
+        "to": "Wait 2 Seconds"
+      },
+      {
+        "from": "Wait 2 Seconds",
+        "to": "Each Student"
+      },
+      {
+        "from": "Each Student",
+        "to": "Get This Run Marks"
+      },
+      {
+        "from": "Each Student",
+        "to": "Email Student Result"
+      }
+    ]
+  },
+  "form": {
+    "path": "education-answer-script-evaluator",
+    "submittedText": "",
+    "buttonLabel": "Evaluate",
+    "multiStep": true
+  }
+}

@@ -1,0 +1,742 @@
+{
+  "name": "Blood Donor Matching",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Blood Donor Registration",
+        "formDescription": "Register once. You will be emailed when a patient in your city needs your blood group.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "fieldName": "full_name",
+              "placeholder": "Full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "fieldName": "phone",
+              "placeholder": "10-digit mobile number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "email",
+              "placeholder": "name@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Blood Group",
+              "fieldType": "dropdown",
+              "fieldName": "blood_group",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "A+"
+                  },
+                  {
+                    "option": "A-"
+                  },
+                  {
+                    "option": "B+"
+                  },
+                  {
+                    "option": "B-"
+                  },
+                  {
+                    "option": "AB+"
+                  },
+                  {
+                    "option": "AB-"
+                  },
+                  {
+                    "option": "O+"
+                  },
+                  {
+                    "option": "O-"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "City",
+              "fieldName": "city",
+              "placeholder": "City where you live",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Last Donation Date",
+              "fieldType": "date",
+              "fieldName": "last_donation_date"
+            },
+            {
+              "fieldLabel": "Consent",
+              "fieldType": "checkbox",
+              "fieldName": "consent",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "I agree to be contacted by email when my blood group is needed"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Register as donor",
+          "path": "blood-donor-registration",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you for registering as a blood donor. We will email you when your blood group is needed."
+            }
+          }
+        }
+      },
+      "id": "c9ab179e-7ddd-48e7-aa8d-758c0bf9a7d1",
+      "name": "Donor Registration",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b43084fb-b959-438c-94ec-420112a80f06"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "FY6XtHnzfxs2tCTk",
+          "cachedResultName": "blood_donors"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "donor_name": "={{ $json.full_name }}",
+            "phone": "={{ String($json.phone || \"\").replace(/[^0-9]/g, \"\") }}",
+            "email": "={{ String($json.email || \"\").trim().toLowerCase() }}",
+            "blood_group": "={{ $json.blood_group }}",
+            "city": "={{ String($json.city || \"\").trim() }}",
+            "last_donation_date": "={{ $json.last_donation_date || \"\" }}",
+            "consent": true,
+            "registered_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "donor_name",
+              "displayName": "donor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blood_group",
+              "displayName": "blood_group",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_donation_date",
+              "displayName": "last_donation_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registered_at",
+              "displayName": "registered_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1bd0e0a8-ce98-494c-a018-f88c04ac1152",
+      "name": "Save Donor",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Blood Request",
+        "formDescription": "Hospital staff: enter the details. Matching donors in the city will be emailed right away.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Patient Name",
+              "fieldName": "patient_name",
+              "placeholder": "Patient name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Blood Group Needed",
+              "fieldType": "dropdown",
+              "fieldName": "blood_group",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "A+"
+                  },
+                  {
+                    "option": "A-"
+                  },
+                  {
+                    "option": "B+"
+                  },
+                  {
+                    "option": "B-"
+                  },
+                  {
+                    "option": "AB+"
+                  },
+                  {
+                    "option": "AB-"
+                  },
+                  {
+                    "option": "O+"
+                  },
+                  {
+                    "option": "O-"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Units Needed",
+              "fieldType": "number",
+              "fieldName": "units",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "City",
+              "fieldName": "city",
+              "placeholder": "City of the hospital",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Hospital Name",
+              "fieldName": "hospital",
+              "placeholder": "Hospital name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Urgency",
+              "fieldType": "dropdown",
+              "fieldName": "urgency",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Emergency"
+                  },
+                  {
+                    "option": "Urgent"
+                  },
+                  {
+                    "option": "Planned"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contact Person",
+              "fieldName": "contact_name",
+              "placeholder": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contact Phone",
+              "fieldName": "contact_phone",
+              "placeholder": "Phone donors can call",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Email",
+              "fieldType": "email",
+              "fieldName": "requester_email",
+              "placeholder": "Where we send the result",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Send request",
+          "path": "blood-request",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Request received. Matching donors are being emailed now. You will get an email with the result."
+            }
+          }
+        }
+      },
+      "id": "ec254b31-108c-4519-bdd2-829bd3338fc3",
+      "name": "Blood Request",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "b700512e-b62f-463c-9291-dd37a7177ea8"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "jLL19urkIM2yjjbn",
+          "cachedResultName": "blood_requests"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_name": "={{ $json.patient_name }}",
+            "blood_group": "={{ $json.blood_group }}",
+            "units": "={{ Number($json.units) }}",
+            "city": "={{ String($json.city || \"\").trim() }}",
+            "hospital": "={{ $json.hospital }}",
+            "urgency": "={{ $json.urgency }}",
+            "contact_name": "={{ $json.contact_name }}",
+            "contact_phone": "={{ $json.contact_phone }}",
+            "requester_email": "={{ $json.requester_email }}",
+            "requested_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "blood_group",
+              "displayName": "blood_group",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "units",
+              "displayName": "units",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hospital",
+              "displayName": "hospital",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_name",
+              "displayName": "contact_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contact_phone",
+              "displayName": "contact_phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requester_email",
+              "displayName": "requester_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requested_at",
+              "displayName": "requested_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1db5cf25-5388-4b97-a7d0-6538ec9bbe06",
+      "name": "Save Request",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "FY6XtHnzfxs2tCTk",
+          "cachedResultName": "blood_donors"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "blood_group",
+              "keyValue": "={{ $(\"Blood Request\").item.json.blood_group }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "16ece4a5-1933-48c9-969f-a61c2d9a8459",
+      "name": "Get Donors by Blood Group",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        448
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Blood Request').first().json;\nconst city = String(req.city || '').trim().toLowerCase();\nconst cutoff = $now.minus({ days: 90 }).toMillis();\nconst seen = {};\nconst donors = [];\nfor (const item of $input.all()) {\n  const d = item.json;\n  if (!d || !d.email) continue;\n  if (String(d.city || '').trim().toLowerCase() !== city) continue;\n  if (d.last_donation_date) {\n    const t = new Date(d.last_donation_date).getTime();\n    if (!isNaN(t) && t > cutoff) continue;\n  }\n  const key = String(d.email).toLowerCase();\n  if (seen[key]) continue;\n  seen[key] = true;\n  donors.push(d);\n}\nconst base = {\n  patient_name: req.patient_name,\n  blood_group: req.blood_group,\n  units: req.units,\n  city: req.city,\n  hospital: req.hospital,\n  urgency: req.urgency,\n  contact_name: req.contact_name,\n  contact_phone: req.contact_phone,\n  requester_email: req.requester_email,\n  donors_found: donors.length\n};\nif (donors.length === 0) return [{ json: base }];\nreturn donors.map(function (d) {\n  return { json: Object.assign({}, base, { donor_name: d.donor_name, donor_email: d.email }) };\n});"
+      },
+      "id": "bcb3e3b4-948a-4d89-9c70-e01ac03b7198",
+      "name": "Find Eligible Donors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.donors_found }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c8e8ec55-6c6a-48bb-9810-205649ccb3fa",
+      "name": "Donors Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.donor_email }}",
+        "subject": "={{ $json.urgency }}: {{ $json.blood_group }} blood needed in {{ $json.city }}",
+        "message": "=<p>Dear {{ $json.donor_name }},</p><p>A patient needs <b>{{ $json.blood_group }}</b> blood and you may be able to help.</p><ul><li><b>Urgency:</b> {{ $json.urgency }}</li><li><b>Units needed:</b> {{ $json.units }}</li><li><b>Hospital:</b> {{ $json.hospital }}, {{ $json.city }}</li><li><b>Contact:</b> {{ $json.contact_name }}, {{ $json.contact_phone }}</li></ul><p>If you are well and able to donate, please call the contact person as soon as you can. Thank you for being a donor.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "da8dc31e-0d9e-4fa0-ba28-88e28b55accc",
+      "name": "Email Donor",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        352
+      ],
+      "webhookId": "83efbf4f-f756-4e73-be11-bb05550950ae",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Find Eligible Donors\").first().json.requester_email }}",
+        "subject": "={{ $(\"Find Eligible Donors\").first().json.donors_found }} donor(s) contacted for {{ $(\"Find Eligible Donors\").first().json.blood_group }}",
+        "message": "=<p>Your blood request for <b>{{ $(\"Find Eligible Donors\").first().json.patient_name }}</b> ({{ $(\"Find Eligible Donors\").first().json.blood_group }}, {{ $(\"Find Eligible Donors\").first().json.units }} unit(s)) was sent to <b>{{ $(\"Find Eligible Donors\").first().json.donors_found }}</b> eligible donor(s) in {{ $(\"Find Eligible Donors\").first().json.city }}.</p><p>They have been asked to call {{ $(\"Find Eligible Donors\").first().json.contact_name }} on {{ $(\"Find Eligible Donors\").first().json.contact_phone }}.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "218889e1-8acc-4b26-8113-dc6c530067e4",
+      "name": "Email Hospital: Donors Contacted",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        352
+      ],
+      "executeOnce": true,
+      "webhookId": "ca01ca0f-2d1a-4d1a-bf87-93a45bfde24b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.requester_email }}",
+        "subject": "=No eligible {{ $json.blood_group }} donors found in {{ $json.city }}",
+        "message": "=<p>No eligible donors were found for <b>{{ $json.patient_name }}</b> ({{ $json.blood_group }}) in {{ $json.city }}.</p><p>Please contact the blood bank or nearby hospitals right away.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d35346ab-bcac-4978-a8b7-45712b542743",
+      "name": "Email Hospital: No Donors Found",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        416
+      ],
+      "webhookId": "7fc5a0d7-9ff3-4e34-a0d8-1be3a25f33f9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Donor Registration": {
+      "main": [
+        [
+          {
+            "node": "Save Donor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blood Request": {
+      "main": [
+        [
+          {
+            "node": "Save Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Request": {
+      "main": [
+        [
+          {
+            "node": "Get Donors by Blood Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Donors by Blood Group": {
+      "main": [
+        [
+          {
+            "node": "Find Eligible Donors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Eligible Donors": {
+      "main": [
+        [
+          {
+            "node": "Donors Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Donors Found?": {
+      "main": [
+        [
+          {
+            "node": "Email Donor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Hospital: No Donors Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Donor": {
+      "main": [
+        [
+          {
+            "node": "Email Hospital: Donors Contacted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "74317828-1647-45ef-ba53-83a787516e6f",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [
+    {
+      "id": "a54f45b8-41ce-46bb-a18a-b5bca336f805",
+      "name": "Match donors",
+      "nodeIds": [
+        "16ece4a5-1933-48c9-969f-a61c2d9a8459",
+        "bcb3e3b4-948a-4d89-9c70-e01ac03b7198"
+      ],
+      "description": "Finds donors with the same blood group, in the same city, who last donated over 90 days ago"
+    },
+    {
+      "id": "63cd932a-81e3-4e4a-a140-ce6088800a1a",
+      "name": "Notify donors",
+      "nodeIds": [
+        "da8dc31e-0d9e-4fa0-ba28-88e28b55accc",
+        "218889e1-8acc-4b26-8113-dc6c530067e4"
+      ],
+      "description": "Emails each eligible donor, then tells the hospital how many were contacted"
+    }
+  ],
+  "id": "P36xhC2JMsNqmgLm",
+  "tags": []
+}

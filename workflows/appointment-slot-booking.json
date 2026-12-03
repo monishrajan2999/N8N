@@ -1,0 +1,810 @@
+{
+  "name": "Appointment Slot Booking",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Book an Appointment",
+        "formDescription": "Enter your details and choose a department. You will see the free hourly time slots next.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "fieldName": "full_name",
+              "placeholder": "Full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "fieldName": "phone",
+              "placeholder": "10-digit mobile number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "email",
+              "placeholder": "name@example.com"
+            },
+            {
+              "fieldLabel": "Patient ID",
+              "fieldName": "patient_id",
+              "placeholder": "Optional, e.g. PT-2026-0001"
+            },
+            {
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "fieldName": "department",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "General Medicine"
+                  },
+                  {
+                    "option": "Pediatrics"
+                  },
+                  {
+                    "option": "Orthopedics"
+                  },
+                  {
+                    "option": "Gynecology"
+                  },
+                  {
+                    "option": "Dental"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Find available slots",
+          "path": "book-appointment"
+        }
+      },
+      "id": "5ab6d65f-78db-4430-abff-22849b570278",
+      "name": "Book Appointment",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        288
+      ],
+      "webhookId": "8504290b-a08f-482a-b421-5e376974c6ab"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Qe79b4tkQQvmM203",
+          "cachedResultName": "appointments"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "department",
+              "keyValue": "={{ $(\"Book Appointment\").item.json.department }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Booked"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "074f6c49-62fd-4510-84be-e400b8fd8cf7",
+      "name": "Get Booked Slots",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        416
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const form = $('Book Appointment').first().json;\nconst department = form.department || 'General Medicine';\nconst phone = String(form.phone || '').replace(/[^0-9]/g, '');\n\n// Slots already booked for this department\nconst booked = {};\nfor (const item of $input.all()) {\n  if (item.json && item.json.slot_id) booked[item.json.slot_id] = true;\n}\n\n// Working hours: Monday to Saturday, one slot per hour, lunch break 13:00, next 10 days\nconst deptCode = department.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();\nconst times = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];\nconst base = $now.setZone('Asia/Kolkata').startOf('day');\nconst earliest = $now.toMillis() + 60 * 60 * 1000;\nconst options = [];\nconst slotMap = {};\nfor (let d = 0; d <= 10 && options.length < 24; d++) {\n  const day = base.plus({ days: d });\n  if (day.weekday === 7) continue;\n  for (const t of times) {\n    const parts = t.split(':');\n    const dt = day.set({ hour: Number(parts[0]), minute: Number(parts[1]) });\n    if (dt.toMillis() < earliest) continue;\n    const slotId = deptCode + '-' + dt.toFormat('yyyyLLdd') + '-' + dt.toFormat('HHmm');\n    if (booked[slotId]) continue;\n    const label = dt.toFormat('ccc dd LLL yyyy') + ', ' + dt.toFormat('hh:mm a');\n    options.push(label);\n    slotMap[label] = { slot_id: slotId, slot_date: dt.toFormat('yyyy-LL-dd'), slot_time: t, slot_label: label };\n    if (options.length >= 24) break;\n  }\n}\n\nconst fieldsJson = JSON.stringify([{\n  fieldLabel: 'Choose your appointment slot',\n  fieldType: 'dropdown',\n  fieldOptions: { values: options.map(function (o) { return { option: o }; }) },\n  requiredField: true\n}]);\n\nreturn [{ json: {\n  patient_id: form.patient_id || '',\n  patient_name: form.full_name,\n  phone: phone,\n  email: form.email || '',\n  department: department,\n  slots_available: options.length,\n  form_fields_json: fieldsJson,\n  slot_map: slotMap\n} }];"
+      },
+      "id": "47aa4566-08f7-4a5b-9c45-c38b46f96cf0",
+      "name": "Build Slot Options",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.slots_available }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4ac3470c-53c6-4520-8d2c-012a8286a048",
+      "name": "Slots Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ $json.form_fields_json }}",
+        "options": {
+          "formTitle": "Choose your time slot",
+          "formDescription": "={{ $json.patient_name }}, these hourly slots are free in {{ $json.department }}. Pick the one you want.",
+          "buttonLabel": "Book appointment"
+        }
+      },
+      "id": "0526af0c-9492-4ac4-af4a-2ec61f9caaf0",
+      "name": "Choose Slot Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1024,
+        320
+      ],
+      "webhookId": "9576f2fb-0889-432c-af82-8079f94bd6be"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Slot Options').first().json;\nconst submitted = $input.first().json;\nlet label = submitted['Choose your appointment slot'] || '';\nif (!label) {\n  for (const k of Object.keys(submitted)) {\n    if (ctx.slot_map[submitted[k]]) { label = submitted[k]; break; }\n  }\n}\nconst slot = ctx.slot_map[label];\nreturn [{ json: {\n  slot_id: slot ? slot.slot_id : '',\n  slot_date: slot ? slot.slot_date : '',\n  slot_time: slot ? slot.slot_time : '',\n  slot_label: slot ? slot.slot_label : '',\n  patient_id: ctx.patient_id,\n  patient_name: ctx.patient_name,\n  phone: ctx.phone,\n  email: ctx.email,\n  department: ctx.department\n} }];"
+      },
+      "id": "135a793e-3cdc-46d9-bc63-d9e6e16cd31d",
+      "name": "Resolve Chosen Slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Qe79b4tkQQvmM203",
+          "cachedResultName": "appointments"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "slot_id",
+              "keyValue": "={{ $(\"Resolve Chosen Slot\").first().json.slot_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "Booked"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "a5c07f0c-4816-4f06-aca3-04e48cd2f0e0",
+      "name": "Re-check Slot Is Free",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1504,
+        192
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !$json.id && !!$(\"Resolve Chosen Slot\").first().json.slot_id }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4a9a9fb0-3565-4381-81d2-ff1a6e1f9f8f",
+      "name": "Slot Still Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Qe79b4tkQQvmM203",
+          "cachedResultName": "appointments"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "slot_id": "={{ $(\"Resolve Chosen Slot\").first().json.slot_id }}",
+            "department": "={{ $(\"Resolve Chosen Slot\").first().json.department }}",
+            "slot_date": "={{ $(\"Resolve Chosen Slot\").first().json.slot_date }}",
+            "slot_time": "={{ $(\"Resolve Chosen Slot\").first().json.slot_time }}",
+            "slot_label": "={{ $(\"Resolve Chosen Slot\").first().json.slot_label }}",
+            "status": "Booked",
+            "patient_id": "={{ $(\"Resolve Chosen Slot\").first().json.patient_id }}",
+            "patient_name": "={{ $(\"Resolve Chosen Slot\").first().json.patient_name }}",
+            "phone": "={{ $(\"Resolve Chosen Slot\").first().json.phone }}",
+            "email": "={{ $(\"Resolve Chosen Slot\").first().json.email }}",
+            "booked_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "slot_id",
+              "displayName": "slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "slot_date",
+              "displayName": "slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "slot_time",
+              "displayName": "slot_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "slot_label",
+              "displayName": "slot_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_id",
+              "displayName": "patient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "booked_at",
+              "displayName": "booked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f662848-09f6-498b-9a55-cfc540d32760",
+      "name": "Book Slot",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1952,
+        96
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Appointment confirmed",
+        "completionMessage": "=Thank you {{ $(\"Resolve Chosen Slot\").first().json.patient_name }}. Your {{ $(\"Resolve Chosen Slot\").first().json.department }} appointment is on {{ $(\"Resolve Chosen Slot\").first().json.slot_label }}. Please arrive 15 minutes early.",
+        "options": {}
+      },
+      "id": "0b7980f2-8e47-424d-ad74-3b2985d0844a",
+      "name": "Booking Confirmed Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2176,
+        0
+      ],
+      "webhookId": "b88e072d-c933-48c6-8993-73ae479e4179"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=Appointment booked: {{ $(\"Resolve Chosen Slot\").first().json.patient_name }} - {{ $(\"Resolve Chosen Slot\").first().json.slot_label }}",
+        "message": "=<p>A patient booked an appointment.</p><table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse\"><tr><th>Name</th><th>Phone</th><th>Patient ID</th><th>Department</th><th>Appointment</th></tr><tr><td>{{ $(\"Resolve Chosen Slot\").first().json.patient_name }}</td><td>{{ $(\"Resolve Chosen Slot\").first().json.phone }}</td><td>{{ $(\"Resolve Chosen Slot\").first().json.patient_id || \"-\" }}</td><td>{{ $(\"Resolve Chosen Slot\").first().json.department }}</td><td>{{ $(\"Resolve Chosen Slot\").first().json.slot_label }}</td></tr></table>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5a9f142c-e707-4626-a51d-ad5a7b66b11c",
+      "name": "Email Front Desk: Appointment Booked",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        0
+      ],
+      "webhookId": "785336c7-0201-4d5e-bd29-0328d3170467",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Resolve Chosen Slot\").first().json.email }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a7c293fe-979d-4a92-bc62-ef7d21db2fa7",
+      "name": "Patient Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Resolve Chosen Slot\").first().json.email }}",
+        "subject": "=Appointment confirmed: {{ $(\"Resolve Chosen Slot\").first().json.slot_label }}",
+        "message": "=<p>Dear {{ $(\"Resolve Chosen Slot\").first().json.patient_name }},</p><p>Your appointment is confirmed.</p><p><b>Department:</b> {{ $(\"Resolve Chosen Slot\").first().json.department }}<br><b>Date and time:</b> {{ $(\"Resolve Chosen Slot\").first().json.slot_label }}</p><p>Please arrive 15 minutes early.</p><p>Front Desk</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "953dde59-993e-4834-bc9b-4b8c8c17ae85",
+      "name": "Send Appointment Confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2848,
+        0
+      ],
+      "webhookId": "7e5882e8-8894-4705-b858-730adcad9280",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "That slot was just taken",
+        "completionMessage": "Sorry, another patient booked that time a moment ago. Please open the booking form again and choose a different time.",
+        "options": {}
+      },
+      "id": "a13f3103-cd62-4316-b627-8d8e5849d3bf",
+      "name": "Slot Taken Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1952,
+        288
+      ],
+      "webhookId": "7c4eb963-70da-4555-a749-077490570f7e"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No appointment slots available",
+        "completionMessage": "There are no free appointment times for this department right now. The front desk will contact you.",
+        "options": {}
+      },
+      "id": "dfc71570-3de5-4d55-88fc-7dbc5257f282",
+      "name": "No Slots Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1136,
+        384
+      ],
+      "webhookId": "a9718233-42f8-4f5b-800c-1570674eb500"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=No slot available: {{ $(\"Build Slot Options\").first().json.patient_name }}",
+        "message": "=<p>A patient tried to book but no slot was free.</p><p><b>Name:</b> {{ $(\"Build Slot Options\").first().json.patient_name }}<br><b>Phone:</b> {{ $(\"Build Slot Options\").first().json.phone }}<br><b>Department:</b> {{ $(\"Build Slot Options\").first().json.department }}</p><p>Please contact the patient.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4863ca87-2695-463b-929a-55e435c89298",
+      "name": "Email Front Desk: No Slot",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1504,
+        384
+      ],
+      "webhookId": "a366aa3e-86be-47f5-a680-242af423e94b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "We could not book your slot",
+        "completionMessage": "Something went wrong while saving your appointment. Please try again in a few minutes or contact the front desk.",
+        "options": {}
+      },
+      "id": "e208d29a-a4a7-4932-a884-013856f80e89",
+      "name": "Booking Failed Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2176,
+        192
+      ],
+      "webhookId": "8e38b94d-bf43-4ba9-a9a3-bd6deb5937b9"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=Appointment booking failed: {{ $(\"Resolve Chosen Slot\").first().json.patient_name }}",
+        "message": "=<p>Saving an appointment failed.</p><ul><li><b>Name:</b> {{ $(\"Resolve Chosen Slot\").first().json.patient_name }}</li><li><b>Phone:</b> {{ $(\"Resolve Chosen Slot\").first().json.phone }}</li><li><b>Slot:</b> {{ $(\"Resolve Chosen Slot\").first().json.slot_label }}</li></ul><p><b>Error:</b> {{ JSON.stringify($(\"Book Slot\").first()?.json?.error ?? \"unknown error\") }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e47e1b8e-cafb-4a1d-b87f-5b3683ffdb13",
+      "name": "Email Front Desk: Booking Failed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        192
+      ],
+      "webhookId": "728c938e-a19e-432a-b5f7-aaa352dff388",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Book Appointment": {
+      "main": [
+        [
+          {
+            "node": "Get Booked Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Booked Slots": {
+      "main": [
+        [
+          {
+            "node": "Build Slot Options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slot Options": {
+      "main": [
+        [
+          {
+            "node": "Slots Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slots Available?": {
+      "main": [
+        [
+          {
+            "node": "Choose Slot Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Slots Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose Slot Page": {
+      "main": [
+        [
+          {
+            "node": "Resolve Chosen Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Chosen Slot": {
+      "main": [
+        [
+          {
+            "node": "Re-check Slot Is Free",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-check Slot Is Free": {
+      "main": [
+        [
+          {
+            "node": "Slot Still Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Still Free?": {
+      "main": [
+        [
+          {
+            "node": "Book Slot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slot Taken Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Slot": {
+      "main": [
+        [
+          {
+            "node": "Booking Confirmed Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Booking Failed Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Confirmed Page": {
+      "main": [
+        [
+          {
+            "node": "Email Front Desk: Appointment Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Front Desk: Appointment Booked": {
+      "main": [
+        [
+          {
+            "node": "Patient Has Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Patient Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Appointment Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Slots Page": {
+      "main": [
+        [
+          {
+            "node": "Email Front Desk: No Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Failed Page": {
+      "main": [
+        [
+          {
+            "node": "Email Front Desk: Booking Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "196180ab-93b5-4bd5-97c0-280c4d3eeea8",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [
+    {
+      "id": "24750ece-b4de-4f63-afdb-e4873297a4d3",
+      "name": "Find free slots",
+      "nodeIds": [
+        "074f6c49-62fd-4510-84be-e400b8fd8cf7",
+        "47aa4566-08f7-4a5b-9c45-c38b46f96cf0"
+      ],
+      "description": "Reads booked slots for the department and builds the list of free hourly slots"
+    },
+    {
+      "id": "40271320-b529-4fac-a209-6e7c2f6d734b",
+      "name": "Patient picks a slot",
+      "nodeIds": [
+        "0526af0c-9492-4ac4-af4a-2ec61f9caaf0",
+        "135a793e-3cdc-46d9-bc63-d9e6e16cd31d"
+      ],
+      "description": "Shows the free slots to the patient and reads the one they chose"
+    }
+  ],
+  "id": "PpBhIyQQvF092gTz",
+  "tags": []
+}

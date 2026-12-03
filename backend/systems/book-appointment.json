@@ -1,0 +1,301 @@
+{
+  "id": "book-appointment",
+  "name": "Book an Appointment",
+  "description": "Enter your details and choose a department. You will see the free hourly time slots next.",
+  "group": "Appointment Slot Booking",
+  "accent": "#0f766e",
+  "order": 1,
+  "envPrefix": "N8N_BOOK_APPOINTMENT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Choose Slot Page, No Slots Page, Slot Taken Page, Booking Confirmed Page, Booking Failed Page."
+  },
+  "inputs": [
+    {
+      "name": "full_name",
+      "label": "Full Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "Full name"
+    },
+    {
+      "name": "phone",
+      "label": "Phone Number",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "10-digit mobile number"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "email",
+      "required": false,
+      "formField": "field-2",
+      "placeholder": "name@example.com"
+    },
+    {
+      "name": "patient_id",
+      "label": "Patient ID",
+      "type": "text",
+      "required": false,
+      "formField": "field-3",
+      "placeholder": "Optional, e.g. PT-2026-0001"
+    },
+    {
+      "name": "department",
+      "label": "Department",
+      "type": "select",
+      "required": true,
+      "formField": "field-4",
+      "options": [
+        {
+          "label": "General Medicine",
+          "value": "General Medicine"
+        },
+        {
+          "label": "Pediatrics",
+          "value": "Pediatrics"
+        },
+        {
+          "label": "Orthopedics",
+          "value": "Orthopedics"
+        },
+        {
+          "label": "Gynecology",
+          "value": "Gynecology"
+        },
+        {
+          "label": "Dental",
+          "value": "Dental"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "This form has 2 pages. The hub shows the later pages as steps, with the choices n8n builds for them."
+  ],
+  "source": {
+    "file": "workflows/appointment-slot-booking.json",
+    "workflowName": "Appointment Slot Booking",
+    "workflowId": "PpBhIyQQvF092gTz",
+    "active": false,
+    "triggerNode": "Book Appointment",
+    "productionPath": "/form/book-appointment",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.733Z"
+  },
+  "icon": "calendar",
+  "about": {
+    "summary": "Books a one-hour appointment for a patient in the chosen department, then emails the front desk and the patient.",
+    "steps": [
+      "You enter the patient's name, phone, optional email and patient ID, and choose a department.",
+      "The workflow reads the appointments already booked and lists the free slots for the next 10 days: Monday to Saturday, starting 9, 10, 11, 12, 2, 3, 4 or 5 o'clock, at least one hour from now (up to 24 choices).",
+      "If no slot is free, you see \"No appointment slots available\" and the front desk is emailed.",
+      "You pick a slot. The workflow checks again that nobody booked it in the meantime; if someone did, you see \"That slot was just taken\".",
+      "The slot is saved in the appointments table and you see \"Appointment confirmed\".",
+      "The front desk gets an email, and the patient gets a confirmation email if an email address was entered.",
+      "If saving fails, you see \"We could not book your slot\" and the front desk is emailed."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Book Appointment",
+        "kind": "form",
+        "x": 0,
+        "y": 288,
+        "start": true
+      },
+      {
+        "name": "Get Booked Slots",
+        "kind": "table",
+        "x": 272,
+        "y": 416
+      },
+      {
+        "name": "Build Slot Options",
+        "kind": "code",
+        "x": 496,
+        "y": 416
+      },
+      {
+        "name": "Slots Available?",
+        "kind": "condition",
+        "x": 752,
+        "y": 288
+      },
+      {
+        "name": "Choose Slot Page",
+        "kind": "form",
+        "x": 1024,
+        "y": 320
+      },
+      {
+        "name": "Resolve Chosen Slot",
+        "kind": "code",
+        "x": 1248,
+        "y": 320
+      },
+      {
+        "name": "Re-check Slot Is Free",
+        "kind": "table",
+        "x": 1504,
+        "y": 192
+      },
+      {
+        "name": "Slot Still Free?",
+        "kind": "condition",
+        "x": 1728,
+        "y": 192
+      },
+      {
+        "name": "Book Slot",
+        "kind": "table",
+        "x": 1952,
+        "y": 96
+      },
+      {
+        "name": "Booking Confirmed Page",
+        "kind": "form",
+        "x": 2176,
+        "y": 0
+      },
+      {
+        "name": "Email Front Desk: Appointment Booked",
+        "kind": "email",
+        "x": 2400,
+        "y": 0
+      },
+      {
+        "name": "Patient Has Email?",
+        "kind": "condition",
+        "x": 2624,
+        "y": 0
+      },
+      {
+        "name": "Send Appointment Confirmation",
+        "kind": "email",
+        "x": 2848,
+        "y": 0
+      },
+      {
+        "name": "Slot Taken Page",
+        "kind": "form",
+        "x": 1952,
+        "y": 288
+      },
+      {
+        "name": "No Slots Page",
+        "kind": "form",
+        "x": 1136,
+        "y": 384
+      },
+      {
+        "name": "Email Front Desk: No Slot",
+        "kind": "email",
+        "x": 1504,
+        "y": 384
+      },
+      {
+        "name": "Booking Failed Page",
+        "kind": "form",
+        "x": 2176,
+        "y": 192
+      },
+      {
+        "name": "Email Front Desk: Booking Failed",
+        "kind": "email",
+        "x": 2400,
+        "y": 192
+      }
+    ],
+    "edges": [
+      {
+        "from": "Book Appointment",
+        "to": "Get Booked Slots"
+      },
+      {
+        "from": "Get Booked Slots",
+        "to": "Build Slot Options"
+      },
+      {
+        "from": "Build Slot Options",
+        "to": "Slots Available?"
+      },
+      {
+        "from": "Slots Available?",
+        "to": "Choose Slot Page",
+        "label": "yes"
+      },
+      {
+        "from": "Slots Available?",
+        "to": "No Slots Page",
+        "label": "no"
+      },
+      {
+        "from": "Choose Slot Page",
+        "to": "Resolve Chosen Slot"
+      },
+      {
+        "from": "Resolve Chosen Slot",
+        "to": "Re-check Slot Is Free"
+      },
+      {
+        "from": "Re-check Slot Is Free",
+        "to": "Slot Still Free?"
+      },
+      {
+        "from": "Slot Still Free?",
+        "to": "Book Slot",
+        "label": "yes"
+      },
+      {
+        "from": "Slot Still Free?",
+        "to": "Slot Taken Page",
+        "label": "no"
+      },
+      {
+        "from": "Book Slot",
+        "to": "Booking Confirmed Page"
+      },
+      {
+        "from": "Book Slot",
+        "to": "Booking Failed Page"
+      },
+      {
+        "from": "Booking Confirmed Page",
+        "to": "Email Front Desk: Appointment Booked"
+      },
+      {
+        "from": "Email Front Desk: Appointment Booked",
+        "to": "Patient Has Email?"
+      },
+      {
+        "from": "Patient Has Email?",
+        "to": "Send Appointment Confirmation",
+        "label": "yes"
+      },
+      {
+        "from": "No Slots Page",
+        "to": "Email Front Desk: No Slot"
+      },
+      {
+        "from": "Booking Failed Page",
+        "to": "Email Front Desk: Booking Failed"
+      }
+    ]
+  },
+  "form": {
+    "path": "book-appointment",
+    "submittedText": "",
+    "buttonLabel": "Find available slots",
+    "multiStep": true
+  }
+}

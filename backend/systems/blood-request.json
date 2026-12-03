@@ -1,0 +1,269 @@
+{
+  "id": "blood-request",
+  "name": "Blood Request",
+  "description": "Hospital staff: enter the details. Matching donors in the city will be emailed right away.",
+  "group": "Blood Donor Matching",
+  "accent": "#be123c",
+  "order": 3,
+  "envPrefix": "N8N_BLOOD_REQUEST",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms with: \"Request received. Matching donors are being emailed now. You will get an email with the result.\""
+  },
+  "inputs": [
+    {
+      "name": "patient_name",
+      "label": "Patient Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "Patient name"
+    },
+    {
+      "name": "blood_group",
+      "label": "Blood Group Needed",
+      "type": "select",
+      "required": true,
+      "formField": "field-1",
+      "options": [
+        {
+          "label": "A+",
+          "value": "A+"
+        },
+        {
+          "label": "A-",
+          "value": "A-"
+        },
+        {
+          "label": "B+",
+          "value": "B+"
+        },
+        {
+          "label": "B-",
+          "value": "B-"
+        },
+        {
+          "label": "AB+",
+          "value": "AB+"
+        },
+        {
+          "label": "AB-",
+          "value": "AB-"
+        },
+        {
+          "label": "O+",
+          "value": "O+"
+        },
+        {
+          "label": "O-",
+          "value": "O-"
+        }
+      ]
+    },
+    {
+      "name": "units",
+      "label": "Units Needed",
+      "type": "number",
+      "required": true,
+      "formField": "field-2"
+    },
+    {
+      "name": "city",
+      "label": "City",
+      "type": "text",
+      "required": true,
+      "formField": "field-3",
+      "placeholder": "City of the hospital"
+    },
+    {
+      "name": "hospital",
+      "label": "Hospital Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-4",
+      "placeholder": "Hospital name"
+    },
+    {
+      "name": "urgency",
+      "label": "Urgency",
+      "type": "select",
+      "required": true,
+      "formField": "field-5",
+      "options": [
+        {
+          "label": "Emergency",
+          "value": "Emergency"
+        },
+        {
+          "label": "Urgent",
+          "value": "Urgent"
+        },
+        {
+          "label": "Planned",
+          "value": "Planned"
+        }
+      ]
+    },
+    {
+      "name": "contact_name",
+      "label": "Contact Person",
+      "type": "text",
+      "required": true,
+      "formField": "field-6",
+      "placeholder": "Name"
+    },
+    {
+      "name": "contact_phone",
+      "label": "Contact Phone",
+      "type": "text",
+      "required": true,
+      "formField": "field-7",
+      "placeholder": "Phone donors can call"
+    },
+    {
+      "name": "requester_email",
+      "label": "Your Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-8",
+      "placeholder": "Where we send the result"
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/blood-donor-matching.json",
+    "workflowName": "Blood Donor Matching",
+    "workflowId": "P36xhC2JMsNqmgLm",
+    "active": true,
+    "triggerNode": "Blood Request",
+    "productionPath": "/form/blood-request",
+    "authentication": "none",
+    "analyzedAt": "2026-12-03T11:54:27.743Z"
+  },
+  "icon": "droplet",
+  "about": {
+    "summary": "Records a request for blood and emails every suitable donor; the requester is told how many donors were contacted.",
+    "steps": [
+      "You enter the patient, blood group needed, units, city, hospital, urgency and contact details.",
+      "The request is saved in the blood requests table.",
+      "The workflow looks up donors with that blood group, keeps those in the same city who have an email and have not donated in the last 90 days.",
+      "Each matching donor is emailed with the urgency, hospital and contact person.",
+      "The requester gets an email saying how many donors were contacted.",
+      "If no donor matches, the requester gets a \"No eligible donors found\" email instead."
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Donor Registration",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "other": true
+      },
+      {
+        "name": "Save Donor",
+        "kind": "table",
+        "x": 224,
+        "y": 0,
+        "other": true
+      },
+      {
+        "name": "Blood Request",
+        "kind": "form",
+        "x": 0,
+        "y": 320,
+        "start": true
+      },
+      {
+        "name": "Save Request",
+        "kind": "table",
+        "x": 224,
+        "y": 320
+      },
+      {
+        "name": "Get Donors by Blood Group",
+        "kind": "table",
+        "x": 496,
+        "y": 448
+      },
+      {
+        "name": "Find Eligible Donors",
+        "kind": "code",
+        "x": 720,
+        "y": 448
+      },
+      {
+        "name": "Donors Found?",
+        "kind": "condition",
+        "x": 976,
+        "y": 320
+      },
+      {
+        "name": "Email Donor",
+        "kind": "email",
+        "x": 1248,
+        "y": 352
+      },
+      {
+        "name": "Email Hospital: Donors Contacted",
+        "kind": "email",
+        "x": 1472,
+        "y": 352
+      },
+      {
+        "name": "Email Hospital: No Donors Found",
+        "kind": "email",
+        "x": 1360,
+        "y": 416
+      }
+    ],
+    "edges": [
+      {
+        "from": "Donor Registration",
+        "to": "Save Donor"
+      },
+      {
+        "from": "Blood Request",
+        "to": "Save Request"
+      },
+      {
+        "from": "Save Request",
+        "to": "Get Donors by Blood Group"
+      },
+      {
+        "from": "Get Donors by Blood Group",
+        "to": "Find Eligible Donors"
+      },
+      {
+        "from": "Find Eligible Donors",
+        "to": "Donors Found?"
+      },
+      {
+        "from": "Donors Found?",
+        "to": "Email Donor",
+        "label": "yes"
+      },
+      {
+        "from": "Donors Found?",
+        "to": "Email Hospital: No Donors Found",
+        "label": "no"
+      },
+      {
+        "from": "Email Donor",
+        "to": "Email Hospital: Donors Contacted"
+      }
+    ]
+  },
+  "form": {
+    "path": "blood-request",
+    "submittedText": "Request received. Matching donors are being emailed now. You will get an email with the result.",
+    "buttonLabel": "Send request",
+    "multiStep": false
+  }
+}
