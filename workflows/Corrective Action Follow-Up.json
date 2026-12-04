@@ -1,0 +1,205 @@
+{
+  "name": "Corrective Action Follow-Up",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "4367f839-f770-43cb-abf3-bb78d938824b",
+      "name": "Daily at 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "UY8oHlH37CbhN8q6",
+          "cachedResultName": "corrective_actions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "Open"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "074d81e2-69af-427c-b924-f65ec313c1a6",
+      "name": "Get Open Corrective Actions",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.due_date }}",
+              "rightValue": "={{ $now.toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              },
+              "id": "700a77ab-5070-4de9-915e-cc15f1b91e76"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "be2727c5-a520-4b20-ad45-413362dca3f5",
+      "name": "Keep Overdue Actions",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.owner_email }}",
+        "subject": "=Overdue corrective action {{ $json.action_id }} (defect {{ $json.defect_id }})",
+        "message": "=<p>Hello,</p><p>The following corrective action assigned to you is overdue:</p><ul><li><b>Action:</b> {{ $json.action_id }}</li><li><b>Defect:</b> {{ $json.defect_id }}</li><li><b>Description:</b> {{ $json.action_description }}</li><li><b>Due date:</b> {{ DateTime.fromISO($json.due_date).toFormat(\"dd LLL yyyy\") }}</li><li><b>Status:</b> {{ $json.status }}</li></ul><p>Please complete it and mark the status as <b>closed</b> in the corrective_actions table.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "13c5eb6a-0acc-472e-8bff-30c86c56baf1",
+      "name": "Send Follow-Up Reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "webhookId": "7801dc71-885b-4abf-b3d6-f9db836fc725",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "UY8oHlH37CbhN8q6",
+          "mode": "list",
+          "cachedResultName": "corrective_actions",
+          "cachedResultUrl": "/projects/hZvUDygp6R3oT5oP/datatables/UY8oHlH37CbhN8q6"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "Open"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "22d7bd1e-0990-42f3-98dd-102662f3dbc8",
+      "name": "Get row(s)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily at 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Corrective Actions": {
+      "main": [
+        [
+          {
+            "node": "Keep Overdue Actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Overdue Actions": {
+      "main": [
+        [
+          {
+            "node": "Send Follow-Up Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Get Open Corrective Actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b7615563-2ada-443d-9e0d-b67571b81774",
+  "meta": {
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [],
+  "id": "kouC7vvbZROvy3l8",
+  "tags": []
+}

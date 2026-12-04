@@ -1,0 +1,409 @@
+{
+  "name": "Manufacturing Defect Intake & Severity Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Manufacturing Defect Report",
+        "formDescription": "Log a defect found on the production line.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Product ID",
+              "fieldName": "product_id",
+              "placeholder": "e.g. PRD-1001",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Batch Number",
+              "fieldName": "batch_number",
+              "placeholder": "e.g. B-2026-045",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Defect Type",
+              "fieldType": "dropdown",
+              "fieldName": "defect_type",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Crack"
+                  },
+                  {
+                    "option": "Electrical Fault"
+                  },
+                  {
+                    "option": "Contamination"
+                  },
+                  {
+                    "option": "Dent"
+                  },
+                  {
+                    "option": "Scratch"
+                  },
+                  {
+                    "option": "Misalignment"
+                  },
+                  {
+                    "option": "Discoloration"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Quantity",
+              "fieldType": "number",
+              "fieldName": "quantity",
+              "placeholder": "Number of defective units",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Severity",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Low"
+                  },
+                  {
+                    "option": "Medium"
+                  },
+                  {
+                    "option": "High"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Production Line"
+            },
+            {
+              "fieldLabel": "Description",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {
+          "path": "manufacturing-defect-report",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks, the defect has been recorded."
+            }
+          }
+        }
+      },
+      "id": "b65b45c7-6044-41f2-84f5-8ab91e21d5c9",
+      "name": "Defect Report Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "eb389b2e-1397-427c-bdee-fba6aba0f0a0"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "record_id",
+              "type": "string",
+              "value": "={{ \"DEF-\" + $now.toFormat(\"yyyyMMddHHmmss\") + \"-\" + $json.product_id }}"
+            },
+            {
+              "id": "a2",
+              "name": "product_id",
+              "type": "string",
+              "value": "={{ $json.product_id }}"
+            },
+            {
+              "id": "a3",
+              "name": "batch_number",
+              "type": "string",
+              "value": "={{ $json.batch_number }}"
+            },
+            {
+              "id": "a4",
+              "name": "defect_type",
+              "type": "string",
+              "value": "={{ $json.defect_type }}"
+            },
+            {
+              "id": "a5",
+              "name": "quantity",
+              "type": "number",
+              "value": "={{ Number($json.quantity) }}"
+            },
+            {
+              "id": "a6",
+              "name": "severity",
+              "type": "string",
+              "value": "={{ ([\"Crack\", \"Electrical Fault\", \"Contamination\"].includes($json.defect_type) || Number($json.quantity) >= 10) ? \"High\" : \"Low\" }}"
+            },
+            {
+              "id": "a7",
+              "name": "status",
+              "type": "string",
+              "value": "={{ ([\"Crack\", \"Electrical Fault\", \"Contamination\"].includes($json.defect_type) || Number($json.quantity) >= 10) ? \"Alert Sent\" : \"Monitoring\" }}"
+            },
+            {
+              "id": "a8",
+              "name": "reported_at",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "id": "850892d8-bf91-484a-b08d-6fc91a0e3633",
+              "name": "production_line",
+              "value": "={{ $json[\"Production Line\"] }}\n",
+              "type": "string"
+            },
+            {
+              "id": "47efb341-cb3c-4b81-9705-8e094c8532f4",
+              "name": "description",
+              "value": "={{ $json[\"Description\"]\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "36eb2415-09b4-4496-99cf-e6be3db30a99",
+      "name": "Classify Severity",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "NDdqbHTIA19g1mCT",
+          "cachedResultName": "defect_reports"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "record_id": "={{ $json.record_id }}",
+            "product_id": "={{ $json.product_id }}",
+            "batch_number": "={{ $json.batch_number }}",
+            "defect_type": "={{ $json.defect_type }}",
+            "quantity": "={{ $json.quantity }}",
+            "severity": "={{ $json.severity }}",
+            "status": "={{ $json.status }}",
+            "reported_at": "={{ $json.reported_at }}"
+          },
+          "schema": [
+            {
+              "id": "record_id",
+              "displayName": "record_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_id",
+              "displayName": "product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "batch_number",
+              "displayName": "batch_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "defect_type",
+              "displayName": "defect_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reported_at",
+              "displayName": "reported_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "63e288f6-a3ef-4b0a-a6e5-fd4d3e7bb06d",
+      "name": "Save Defect Record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Classify Severity').item.json.severity }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f92e612f-0606-43db-a8d9-b0b01114adec",
+      "name": "Is High Severity?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "preethiramadoss28@gmail.com",
+        "subject": "={{ 'HIGH severity defect: ' + $('Classify Severity').item.json.defect_type + ' on ' + $('Classify Severity').item.json.product_id }}",
+        "message": "=<h3>High severity defect reported</h3>\n<p><b>Record ID:</b> {{ $('Classify Severity').item.json.record_id }}<br>\n<b>Product ID:</b> {{ $('Classify Severity').item.json.product_id }}<br>\n<b>Batch Number:</b> {{ $('Classify Severity').item.json.batch_number }}<br>\n<b>Defect Type:</b> {{ $('Classify Severity').item.json.defect_type }}<br>\n<b>Quantity:</b> {{ $('Classify Severity').item.json.quantity }}<br>\n<b>Reported At:</b> {{ $('Classify Severity').item.json.reported_at }}</p>\n<p>Please inspect the batch immediately.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "afe22be7-0d27-4837-b284-46be720eaaf2",
+      "name": "Send High Severity Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "webhookId": "d463a177-2c9e-4f16-a238-fb452c10d6e6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Defect Report Form": {
+      "main": [
+        [
+          {
+            "node": "Classify Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Severity": {
+      "main": [
+        [
+          {
+            "node": "Save Defect Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Defect Record": {
+      "main": [
+        [
+          {
+            "node": "Is High Severity?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is High Severity?": {
+      "main": [
+        [
+          {
+            "node": "Send High Severity Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2d108daf-9a33-4cdb-921a-dc57d0ac5253",
+  "meta": {
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [],
+  "id": "dA3RJF8TcNBGxNcr",
+  "tags": []
+}
