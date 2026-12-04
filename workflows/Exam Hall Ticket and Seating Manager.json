@@ -1,0 +1,1191 @@
+{
+  "name": "Exam Hall Ticket and Seating Manager",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Exam Hall Ticket and Seating Manager",
+        "formDescription": "Set up the exam, choose the students and add the rooms. You will review the room-wise seating plan and confirm before any ticket is sent or saved.",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "elementName": "sec_access",
+              "html": "<h4>Authorisation</h4>"
+            },
+            {
+              "fieldLabel": "Access Code",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Officer Email",
+              "fieldType": "email",
+              "placeholder": "Receives the summary and held-back list",
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_exam",
+              "html": "<h4>Exam details</h4>"
+            },
+            {
+              "fieldLabel": "Exam Name",
+              "placeholder": "e.g. Semester End Examination - Dec 2026",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Subject",
+              "placeholder": "e.g. Data Structures",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Exam Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Session",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "FN (Forenoon)"
+                  },
+                  {
+                    "option": "AN (Afternoon)"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Start Time",
+              "placeholder": "HH:MM 24-hour. Leave blank for FN 09:30 / AN 14:00"
+            },
+            {
+              "fieldLabel": "Report Before (minutes)",
+              "fieldType": "number",
+              "defaultValue": "30"
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_students",
+              "html": "<h4>Which students</h4>"
+            },
+            {
+              "fieldLabel": "Batch",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "2025"
+                  },
+                  {
+                    "option": "2026"
+                  },
+                  {
+                    "option": "2027"
+                  },
+                  {
+                    "option": "2028"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Departments",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "ALL"
+                  },
+                  {
+                    "option": "CSE"
+                  },
+                  {
+                    "option": "IT"
+                  },
+                  {
+                    "option": "ECE"
+                  },
+                  {
+                    "option": "EEE"
+                  },
+                  {
+                    "option": "MECH"
+                  },
+                  {
+                    "option": "CIVIL"
+                  },
+                  {
+                    "option": "AI&DS"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_rules",
+              "html": "<h4>Eligibility rules</h4>"
+            },
+            {
+              "fieldLabel": "Minimum Attendance %",
+              "fieldType": "number",
+              "defaultValue": "75",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Hold Back Pending Fees",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_seating",
+              "html": "<h4>Rooms and seating</h4>"
+            },
+            {
+              "fieldLabel": "Rooms",
+              "fieldType": "textarea",
+              "placeholder": "One room per line: Room name, capacity, invigilator email\nRoom 204, 30, invigilator1@college.edu\nRoom 205, 40, invigilator2@college.edu",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Seats Per Bench",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "2"
+                  },
+                  {
+                    "option": "1"
+                  },
+                  {
+                    "option": "3"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Randomise Seating",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "path": "exam-hall-ticket",
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 760px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 760px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #1a73e8; box-shadow: 0 8px 28px rgba(20,30,60,0.12); }\nh1, h2 { color: #0b3d91; font-weight: 700; }\nh4 { margin: 24px 0 8px; padding: 9px 12px; background: #eef2f9; border-left: 4px solid #1a73e8; border-radius: 6px; color: #1f2a44; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; text-align: left; }\nlabel { font-weight: 600; color: #1f2a44; }\ninput:not([type=checkbox]), select, textarea { border-radius: 10px; border: 1px solid #cfd6e4; padding: 10px 12px; }\ntextarea { min-height: 130px; font-family: Consolas, Menlo, monospace; font-size: 13px; }\ninput:focus, select:focus, textarea:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.15); outline: none; }\ninput[type=checkbox] { accent-color: #1a73e8; width: 18px; height: 18px; }\nbutton[type=submit] { background: #1a73e8; border: none; color: #ffffff; border-radius: 10px; font-weight: 700; padding: 12px 24px; }\nbutton[type=submit]:hover { background: #0b57d0; }"
+        }
+      },
+      "id": "1012a68e-804c-451c-b79a-7daedfc7071c",
+      "name": "Exam Setup Page",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        480
+      ],
+      "webhookId": "27c19683-346a-4043-b285-d82c3818b4cb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-access-code",
+              "name": "access_code",
+              "value": "EXAM2711",
+              "type": "string"
+            },
+            {
+              "id": "cfg-instructions",
+              "name": "instructions",
+              "value": "Carry this hall ticket (printed or on your phone) and your college ID card.|Bring a blue or black pen, a pencil and any permitted stationery.|Mobile phones, smart watches and notes are not allowed inside the hall.|Sit only in the seat allotted on this ticket.|Do not leave the hall during the first 30 minutes of the exam.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "88fbd7ca-21b5-4aaa-9f4d-30cefeb0dbf8",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json[\"Access Code\"] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $json.access_code }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "12e3b329-9ade-4fff-8eab-cdf3e75ca05c",
+      "name": "Access Code Correct?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "siV6d1vInlEYK0yz",
+          "cachedResultName": "students"
+        },
+        "returnAll": true
+      },
+      "id": "a5dfcb68-9352-4032-8a0f-3eb37d5cca45",
+      "name": "Get Students",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        368
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "nwZVehdB1oWRgF1G",
+          "cachedResultName": "attendance_records"
+        },
+        "returnAll": true
+      },
+      "id": "59cc17cf-0f9e-4a5e-b173-ef57c890d9cd",
+      "name": "Get Attendance",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        368
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "96JX2DUINMH8pzmO",
+          "cachedResultName": "fee_records"
+        },
+        "returnAll": true
+      },
+      "id": "ed5bbbe0-2c11-4a2b-83cc-2061dbf57be4",
+      "name": "Get Fees",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        368
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Exam Setup Page').first().json;\nconst str = function (v) { return (v === undefined || v === null) ? '' : String(v).trim(); };\nconst num = function (v, d) { if (v === undefined || v === null || String(v).trim() === '') return d; const n = Number(v); return isNaN(n) ? d : n; };\nconst esc = function (v) { return String(v === undefined || v === null ? '' : v).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); };\nconst pad = function (n) { return (n < 10 ? '0' : '') + n; };\nconst fail = function (msg) { return [{ json: { ok: false, error: msg } }]; };\nconst toText = function (v) {\n  if (Array.isArray(v)) return v.map(function (x) { return str(x); }).filter(function (x) { return x !== ''; }).join(', ');\n  const s = str(v);\n  if (s.charAt(0) === '[') { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.map(function (x) { return str(x); }).join(', '); } catch (e) {} }\n  return s;\n};\nconst fmt12 = function (h, m) { const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + pad(m) + ' ' + ap; };\nconst months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];\nconst dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];\n\nconst examName = str(f['Exam Name']);\nconst subject = str(f['Subject']);\nconst examDate = str(f['Exam Date']);\nconst session = str(f['Session']).toUpperCase().indexOf('AN') === 0 ? 'AN' : 'FN';\nconst officerEmail = str(f['Officer Email']);\nconst batch = str(f['Batch']);\nconst minAtt = num(f['Minimum Attendance %'], 75);\nconst holdFees = str(f['Hold Back Pending Fees']).toLowerCase() === 'yes';\nconst randomise = str(f['Randomise Seating']).toLowerCase() === 'yes';\nconst spb = Math.max(1, Math.min(4, parseInt(str(f['Seats Per Bench']), 10) || 2));\n\nconst dp = examDate.split('-');\nconst dObj = new Date(examDate + 'T12:00:00Z');\nconst todayIst = new Date(Date.now() + 19800000).toISOString().slice(0, 10);\nif (dp.length !== 3 || isNaN(dObj.getTime())) return fail('The exam date is not valid. Please submit the form again.');\nif (examDate < todayIst) return fail('The exam date is in the past. Please choose today or a future date.');\nconst dateReadable = parseInt(dp[2], 10) + ' ' + months[parseInt(dp[1], 10) - 1] + ' ' + dp[0] + ' (' + dayNames[dObj.getUTCDay()] + ')';\n\nlet st = str(f['Start Time']);\nif (st === '') st = session === 'FN' ? '09:30' : '14:00';\nconst sp = st.split(':');\nconst sh = parseInt(sp[0], 10);\nconst sm = parseInt(sp[1], 10);\nif (sp.length !== 2 || isNaN(sh) || isNaN(sm) || sh < 0 || sh > 23 || sm < 0 || sm > 59) return fail('Start Time must be in HH:MM 24-hour format, for example 09:30.');\nconst reportMin = Math.max(0, Math.min(180, num(f['Report Before (minutes)'], 30)));\nconst rt = Math.max(0, sh * 60 + sm - reportMin);\nconst startReadable = fmt12(sh, sm);\nconst reportReadable = fmt12(Math.floor(rt / 60), rt % 60);\n\nconst rooms = [];\nconst bad = [];\nconst seenRooms = {};\nlet dupRoom = '';\nString(f['Rooms'] === undefined || f['Rooms'] === null ? '' : f['Rooms']).split(String.fromCharCode(10)).forEach(function (line) {\n  const t = line.trim();\n  if (t === '') return;\n  const p = t.split(',').map(function (x) { return x.trim(); });\n  const cap = parseInt(p[1], 10);\n  const mail = p[2] || '';\n  if (p[0] === '' || isNaN(cap) || cap < 1 || mail.indexOf('@') < 1) { bad.push(t); return; }\n  if (seenRooms[p[0].toLowerCase()]) dupRoom = p[0];\n  seenRooms[p[0].toLowerCase()] = true;\n  rooms.push({ name: p[0], capacity: cap, invigilator: mail });\n});\nif (bad.length > 0) return fail('These room lines are not valid: ' + bad.join(' | ') + '. Use the format: Room name, capacity, invigilator email.');\nif (dupRoom !== '') return fail('The room name \"' + dupRoom + '\" is listed more than once.');\nif (rooms.length === 0) return fail('Add at least one room.');\n\nlet depts = toText(f['Departments']);\nconst deptList = depts.split(',').map(function (d) { return d.trim().toLowerCase(); }).filter(function (d) { return d !== ''; });\nif (deptList.length === 0) return fail('Select at least one department.');\nconst allDepts = deptList.indexOf('all') >= 0;\nif (allDepts) depts = 'ALL';\n\nconst rowsOf = function (name, ok) { return $(name).all().map(function (i) { return i.json; }).filter(function (r) { return r && ok(r); }); };\nconst students = rowsOf('Get Students', function (r) { return str(r.reg_no) !== ''; });\nconst attRows = rowsOf('Get Attendance', function (r) { return str(r.student_id) !== '' || str(r.student_email) !== ''; });\nconst feeRows = rowsOf('Get Fees', function (r) { return str(r.student_id) !== '' || str(r.student_email) !== ''; });\n\nconst selected = students.filter(function (s) { return str(s.batch) === batch && (allDepts || deptList.indexOf(str(s.dept).toLowerCase()) >= 0); });\nif (selected.length === 0) return fail('No students found for batch ' + batch + ' in ' + depts + '. Change the batch or departments and submit again.');\n\nconst latest = function (rows) {\n  const by = {};\n  rows.forEach(function (r) {\n    [str(r.student_id).toLowerCase(), str(r.student_email).toLowerCase()].forEach(function (k) {\n      if (k === '') return;\n      const cur = by[k];\n      if (!cur || str(r.createdAt) > str(cur.createdAt)) by[k] = r;\n    });\n  });\n  return by;\n};\nconst attBy = latest(attRows);\nconst feeBy = latest(feeRows);\n\nconst toSeat = [];\nconst held = [];\nlet noAtt = 0;\nlet noFee = 0;\nselected.forEach(function (s) {\n  const reg = str(s.reg_no);\n  const mail = str(s.email).toLowerCase();\n  const a = attBy[reg.toLowerCase()] || attBy[mail];\n  const fe = feeBy[reg.toLowerCase()] || feeBy[mail];\n  const reasons = [];\n  if (a === undefined) { noAtt++; }\n  else if (Number(a.attendance_percentage) < minAtt) { reasons.push('Attendance is ' + a.attendance_percentage + '%, below the required ' + minAtt + '%'); }\n  if (holdFees) {\n    if (fe === undefined) { noFee++; }\n    else {\n      const short = Number(fe.shortfall);\n      const fs = str(fe.fee_status).toLowerCase();\n      if (short > 0 || fs.indexOf('below') >= 0 || fs.indexOf('pending') >= 0 || fs.indexOf('due') >= 0) {\n        reasons.push(short > 0 ? 'Pending fees (shortfall of Rs ' + short + ')' : 'Pending fees');\n      }\n    }\n  }\n  const rec = { reg_no: reg, name: str(s.name), email: str(s.email), dept: str(s.dept) };\n  if (reasons.length > 0) { rec.reason = reasons.join('; '); held.push(rec); } else { toSeat.push(rec); }\n});\n\nconst totalCap = rooms.reduce(function (sum, r) { return sum + r.capacity; }, 0);\nif (toSeat.length === 0) return fail('All ' + selected.length + ' selected students are held back for attendance or fees, so there is nobody to seat.');\nif (toSeat.length > totalCap) return fail('Total room capacity (' + totalCap + ' seats) is smaller than the ' + toSeat.length + ' students to be seated. Add rooms or increase the capacity, then submit again.');\n\nconst shuffle = function (a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };\nconst groups = {};\ntoSeat.forEach(function (s) { const k = s.dept || 'NA'; if (!groups[k]) groups[k] = []; groups[k].push(s); });\nconst keys = Object.keys(groups);\nkeys.forEach(function (k) {\n  if (randomise) shuffle(groups[k]);\n  else groups[k].sort(function (x, y) { return x.reg_no < y.reg_no ? -1 : 1; });\n});\nconst order = [];\nlet last = '';\nlet remaining = toSeat.length;\nwhile (remaining > 0) {\n  let best = '';\n  let bestN = -1;\n  keys.forEach(function (k) {\n    const n = groups[k].length;\n    if (n > 0 && k !== last && (n > bestN || (n === bestN && randomise && Math.random() < 0.5))) { best = k; bestN = n; }\n  });\n  if (best === '') { keys.forEach(function (k) { if (best === '' && groups[k].length > 0) best = k; }); }\n  order.push(groups[best].shift());\n  last = best;\n  remaining--;\n}\n\nlet ptr = 0;\nconst plan = [];\nrooms.forEach(function (rm) {\n  const take = order.slice(ptr, ptr + rm.capacity);\n  ptr += take.length;\n  if (take.length === 0) return;\n  const seats = take.map(function (s, i) { return Object.assign({}, s, { room: rm.name, bench: Math.floor(i / spb) + 1, seat: String.fromCharCode(65 + (i % spb)) }); });\n  plan.push({ room: rm.name, capacity: rm.capacity, invigilator: rm.invigilator, seats: seats });\n});\n\nlet sameAdj = 0;\nconst seated = [];\nplan.forEach(function (rm) {\n  rm.seats.forEach(function (s, i) {\n    seated.push(s);\n    if (i > 0 && rm.seats[i - 1].bench === s.bench && rm.seats[i - 1].dept === s.dept) sameAdj++;\n  });\n});\n\nconst examId = 'EX' + Date.now();\nconst cols = [];\nfor (let c = 0; c < spb; c++) cols.push(String.fromCharCode(65 + c));\nconst matrix = function (rm) {\n  const benches = Math.ceil(rm.seats.length / spb);\n  let h = '<h4>' + esc(rm.room) + '</h4><p>' + rm.seats.length + ' of ' + rm.capacity + ' seats used. Invigilator: ' + esc(rm.invigilator) + '</p><table><tr><th>Bench</th>' + cols.map(function (c) { return '<th>Seat ' + c + '</th>'; }).join('') + '</tr>';\n  for (let b = 0; b < benches; b++) {\n    h += '<tr><td><strong>' + (b + 1) + '</strong></td>';\n    cols.forEach(function (c, ci) {\n      const s = rm.seats[b * spb + ci];\n      h += s ? '<td><strong>' + esc(s.reg_no) + '</strong><br><small>' + esc(s.name) + ' - ' + esc(s.dept) + '</small></td>' : '<td>-</td>';\n    });\n    h += '</tr>';\n  }\n  return h + '</table>';\n};\nconst pair = function (a, av, b, bv) { return '<tr><th>' + a + '</th><td>' + esc(av) + '</td><th>' + b + '</th><td>' + esc(bv) + '</td></tr>'; };\nlet confirm = '<h3>' + esc(examName) + ' - ' + esc(subject) + '</h3>' +\n  '<p><strong>' + toSeat.length + ' students</strong> will get hall tickets for ' + esc(dateReadable) + ', ' + session + ' session, starting ' + startReadable + '</p>' +\n  '<h4>Summary</h4><table>' +\n  pair('Batch', batch, 'Departments', depts) +\n  pair('Selected students', selected.length, 'Tickets to issue', toSeat.length) +\n  pair('Held back', held.length, 'Rooms used', plan.length) +\n  pair('Report by', reportReadable, 'Seats per bench', spb) +\n  pair('Minimum attendance', minAtt + '%', 'Pending fees check', holdFees ? 'On' : 'Off') +\n  '</table>';\nif (noAtt > 0 || noFee > 0) {\n  confirm += '<p>Note: ' + noAtt + ' students have no attendance record' + (holdFees ? ' and ' + noFee + ' have no fee record' : '') + ' in the data tables, so they were not held back.</p>';\n}\nif (sameAdj > 0) {\n  confirm += '<p>Note: ' + sameAdj + ' neighbouring seats share a department because there are not enough different departments to mix.</p>';\n}\nplan.forEach(function (rm) { confirm += matrix(rm); });\nconfirm += '<h4>Held back (' + held.length + ')</h4>';\nif (held.length === 0) {\n  confirm += '<p>No student is held back.</p>';\n} else {\n  confirm += '<table><tr><th>Reg No</th><th>Name</th><th>Dept</th><th>Reason</th></tr>' + held.map(function (s) { return '<tr><td>' + esc(s.reg_no) + '</td><td><strong>' + esc(s.name) + '</strong></td><td>' + esc(s.dept) + '</td><td>' + esc(s.reason) + '</td></tr>'; }).join('') + '</table>';\n}\n\nconst tdS = 'style=\"padding:6px 10px;border:1px solid #d9dee7;font-size:13px;\"';\nlet officer = '<p>Dear Officer,</p><p>Hall tickets for <b>' + esc(examName) + '</b> (' + esc(subject) + ') on <b>' + esc(dateReadable) + '</b>, ' + session + ' session, have been issued.</p>' +\n  '<table style=\"border-collapse:collapse;\"><tr><td ' + tdS + '>Tickets sent</td><td ' + tdS + '><b>' + toSeat.length + '</b></td></tr><tr><td ' + tdS + '>Students held back</td><td ' + tdS + '><b>' + held.length + '</b></td></tr><tr><td ' + tdS + '>Rooms used</td><td ' + tdS + '><b>' + plan.length + '</b></td></tr><tr><td ' + tdS + '>Exam ID</td><td ' + tdS + '>' + esc(examId) + '</td></tr></table>' +\n  '<p><b>Rooms</b></p><table style=\"border-collapse:collapse;\"><tr><td ' + tdS + '><b>Room</b></td><td ' + tdS + '><b>Students</b></td><td ' + tdS + '><b>Invigilator</b></td></tr>' + plan.map(function (rm) { return '<tr><td ' + tdS + '>' + esc(rm.room) + '</td><td ' + tdS + '>' + rm.seats.length + '</td><td ' + tdS + '>' + esc(rm.invigilator) + '</td></tr>'; }).join('') + '</table>' +\n  '<p><b>Held back students</b></p>';\nif (held.length === 0) {\n  officer += '<p>None.</p>';\n} else {\n  officer += '<table style=\"border-collapse:collapse;\"><tr><td ' + tdS + '><b>Reg No</b></td><td ' + tdS + '><b>Name</b></td><td ' + tdS + '><b>Dept</b></td><td ' + tdS + '><b>Reason</b></td></tr>' + held.map(function (s) { return '<tr><td ' + tdS + '>' + esc(s.reg_no) + '</td><td ' + tdS + '>' + esc(s.name) + '</td><td ' + tdS + '>' + esc(s.dept) + '</td><td ' + tdS + '>' + esc(s.reason) + '</td></tr>'; }).join('') + '</table>';\n}\nofficer += '<p>Regards,<br>Examination Cell</p>';\n\nreturn [{ json: {\n  ok: true,\n  exam: {\n    exam_id: examId, exam_name: examName, subject: subject, exam_date: examDate, exam_date_readable: dateReadable,\n    session: session, start_time: st, start_readable: startReadable, report_readable: reportReadable,\n    batch: batch, departments: depts, total_students: selected.length, tickets_issued: toSeat.length,\n    held_back: held.length, rooms_used: plan.length, created_at: new Date().toISOString()\n  },\n  seated: seated,\n  held: held,\n  confirm_html: confirm,\n  confirm_desc: toSeat.length + ' students will get hall tickets in ' + plan.length + ' room(s) and ' + held.length + ' are held back. Check the room-wise seating below, then choose Yes to save and email everything, or No to cancel.',\n  officer_email: officerEmail,\n  officer_subject: 'Exam summary: ' + examName + ' - ' + subject + ' (' + dateReadable + ')',\n  officer_body: officer\n} }];"
+      },
+      "id": "eb319de8-5fa5-419e-b8a9-08f8e862053d",
+      "name": "Plan Exam",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c72c84e8-62e7-405d-bb9c-524b03768b64",
+      "name": "Plan Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "elementName": "seating_plan",
+              "html": "{{ $json.confirm_html }}"
+            },
+            {
+              "fieldLabel": "Send Hall Tickets",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Confirm Exam Seating",
+          "formDescription": "={{ $json.confirm_desc }}",
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 980px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 980px; box-sizing: border-box; border-radius: 16px; box-shadow: 0 8px 28px rgba(20,30,60,0.12); }\nh3, h4, p, table { text-align: left; }\nh3 { margin: 6px 0 8px; padding: 16px 18px; border-radius: 12px; color: #ffffff; background: linear-gradient(135deg, #1a73e8, #0b57d0); font-size: 20px; font-weight: 700; }\np { margin: 6px 2px 12px; color: #4b5563; font-size: 14px; }\nh4 { margin: 22px 0 6px; padding: 8px 12px; border-left: 4px solid #1a73e8; background: #eef2f9; border-radius: 6px; color: #1f2a44; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; }\ntable { box-sizing: border-box; width: 100%; max-width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; border: 1px solid #d9dee7; border-radius: 12px; overflow: hidden; font-size: 13px; margin: 0 0 6px; background: #ffffff; }\nth { background: #eef2f9; color: #1f2a44; text-align: left; padding: 9px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #e3e7ef; }\ntd { padding: 9px 10px; font-size: 13px; border-bottom: 1px solid #eef0f5; color: #222222; overflow-wrap: anywhere; word-break: break-word; }\ntd small { color: #6b7280; font-size: 12px; }\ntr:nth-child(even) td { background: #fafbfd; }\ntr:last-child th, tr:last-child td { border-bottom: none; }\nlabel { font-weight: 600; color: #1f2a44; }\nselect { border-radius: 10px; border: 1px solid #cfd6e4; }\nselect:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.15); outline: none; }\nbutton[type=submit] { background: #1a73e8; border: none; color: #ffffff; border-radius: 10px; font-weight: 700; padding: 12px 24px; }\nbutton[type=submit]:hover { background: #0b57d0; }"
+        }
+      },
+      "id": "4b65ee7b-267a-4645-8330-c46d29c5914d",
+      "name": "Confirm Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1792,
+        192
+      ],
+      "webhookId": "02d46d4b-f10c-47ba-b684-45e8818eb6ed"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json[\"Send Hall Tickets\"] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Yes"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ed32bc34-9b7e-429c-b5cf-4f515a9e9877",
+      "name": "Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "mXyRhzxLTZjRMEZw",
+          "cachedResultName": "exams"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "exam_id": "={{ $(\"Plan Exam\").first().json.exam.exam_id }}",
+            "exam_name": "={{ $(\"Plan Exam\").first().json.exam.exam_name }}",
+            "subject": "={{ $(\"Plan Exam\").first().json.exam.subject }}",
+            "exam_date": "={{ $(\"Plan Exam\").first().json.exam.exam_date }}",
+            "session": "={{ $(\"Plan Exam\").first().json.exam.session }}",
+            "start_time": "={{ $(\"Plan Exam\").first().json.exam.start_time }}",
+            "batch": "={{ $(\"Plan Exam\").first().json.exam.batch }}",
+            "departments": "={{ $(\"Plan Exam\").first().json.exam.departments }}",
+            "total_students": "={{ $(\"Plan Exam\").first().json.exam.total_students }}",
+            "tickets_issued": "={{ $(\"Plan Exam\").first().json.exam.tickets_issued }}",
+            "held_back": "={{ $(\"Plan Exam\").first().json.exam.held_back }}",
+            "created_at": "={{ $(\"Plan Exam\").first().json.exam.created_at }}"
+          },
+          "schema": [
+            {
+              "id": "exam_id",
+              "displayName": "exam_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exam_name",
+              "displayName": "exam_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exam_date",
+              "displayName": "exam_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "session",
+              "displayName": "session",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "start_time",
+              "displayName": "start_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "batch",
+              "displayName": "batch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "departments",
+              "displayName": "departments",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_students",
+              "displayName": "total_students",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tickets_issued",
+              "displayName": "tickets_issued",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "held_back",
+              "displayName": "held_back",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "89bab0b7-950b-4bc5-8593-914166528c0c",
+      "name": "Save Exam",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        96
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Plan Exam').first().json;\nconst cfg = $('Config').first().json;\nconst exam = plan.exam;\nconst esc = function (v) { return String(v === undefined || v === null ? '' : v).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); };\nconst shortId = String(exam.exam_id).slice(-6);\nconst instr = String(cfg.instructions || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });\ninstr.unshift('Report to your exam room by ' + exam.report_readable + '. The exam starts at ' + exam.start_readable + '.');\nconst instrHtml = instr.map(function (x) { return '<li style=\"margin:0 0 6px;\">' + esc(x) + '</li>'; }).join('');\nconst cell = function (label, value) {\n  return '<td style=\"padding:10px 16px;border-bottom:1px solid #e5e9f2;width:50%;vertical-align:top;\"><div style=\"font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;\">' + label + '</div><div style=\"font-size:15px;color:#111827;font-weight:600;margin-top:2px;\">' + esc(value) + '</div></td>';\n};\nconst big = function (label, value) {\n  return '<td align=\"center\" style=\"padding:14px 6px;width:33%;\"><div style=\"font-size:11px;color:#4b5563;text-transform:uppercase;letter-spacing:0.08em;\">' + label + '</div><div style=\"font-size:26px;color:#0b3d91;font-weight:700;margin-top:2px;\">' + esc(value) + '</div></td>';\n};\nconst ticket = function (s, ticketId) {\n  return '<div style=\"background:#eef1f7;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;\">' +\n    '<table role=\"presentation\" style=\"max-width:600px;width:100%;margin:0 auto;background:#ffffff;border-radius:14px;border-collapse:separate;border-spacing:0;border:1px solid #d9dee7;\">' +\n    '<tr><td style=\"background:#1a73e8;padding:22px 24px;border-radius:14px 14px 0 0;color:#ffffff;\"><div style=\"font-size:12px;letter-spacing:0.16em;\">EXAMINATION HALL TICKET</div><div style=\"font-size:22px;font-weight:700;margin-top:6px;\">' + esc(exam.exam_name) + '</div><div style=\"font-size:14px;margin-top:2px;\">' + esc(exam.subject) + '</div></td></tr>' +\n    '<tr><td style=\"padding:8px 8px 0;\"><table role=\"presentation\" style=\"width:100%;border-collapse:collapse;\">' +\n    '<tr>' + cell('Student name', s.name) + cell('Register number', s.reg_no) + '</tr>' +\n    '<tr>' + cell('Department', s.dept) + cell('Batch', exam.batch) + '</tr>' +\n    '<tr>' + cell('Exam date', exam.exam_date_readable) + cell('Session and time', exam.session + ' - ' + exam.start_readable) + '</tr>' +\n    '</table></td></tr>' +\n    '<tr><td style=\"padding:16px 24px 4px;\"><table role=\"presentation\" style=\"width:100%;background:#eef2f9;border-radius:12px;border-collapse:separate;\"><tr>' + big('Room', s.room) + big('Bench', s.bench) + big('Seat', s.seat) + '</tr></table></td></tr>' +\n    '<tr><td style=\"padding:14px 24px 6px;\"><div style=\"font-size:13px;font-weight:700;color:#1f2a44;text-transform:uppercase;letter-spacing:0.07em;\">Instructions</div><ul style=\"margin:10px 0 0;padding-left:20px;font-size:14px;color:#374151;line-height:1.5;\">' + instrHtml + '</ul></td></tr>' +\n    '<tr><td style=\"padding:14px 24px 20px;\"><div style=\"border-top:1px dashed #cfd6e4;padding-top:12px;font-size:12px;color:#6b7280;\">Ticket ID: <b style=\"color:#111827;letter-spacing:0.05em;\">' + esc(ticketId) + '</b><br>Issued by the Examination Cell. Please carry this ticket to the exam hall.</div></td></tr>' +\n    '</table></div>';\n};\nconst holdMail = function (s) {\n  return '<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2937;line-height:1.6;\">' +\n    '<p>Dear ' + esc(s.name) + ',</p>' +\n    '<p>We are writing about the <b>' + esc(exam.exam_name) + '</b> (' + esc(exam.subject) + ') scheduled on <b>' + esc(exam.exam_date_readable) + '</b>.</p>' +\n    '<p>We are sorry to let you know that a hall ticket could not be issued to you this time for the following reason:</p>' +\n    '<p style=\"margin:12px 0;padding:12px 14px;background:#fff4e5;border-left:4px solid #f29900;border-radius:6px;\"><b>' + esc(s.reason) + '</b></p>' +\n    '<p>Please meet your department office or the Examination Cell as soon as possible so this can be resolved. Once it is cleared, your hall ticket can be issued.</p>' +\n    '<p>Regards,<br>Examination Cell</p></div>';\n};\nconst out = [];\nplan.seated.forEach(function (s) {\n  const tid = 'HT-' + shortId + '-' + String(s.reg_no).toUpperCase();\n  out.push({ json: { ticket_id: tid, exam_id: exam.exam_id, reg_no: s.reg_no, student_name: s.name, student_email: s.email, dept: s.dept, room: s.room, bench: String(s.bench), seat: s.seat, status: 'Issued', hold_reason: '', to: s.email, subject: 'Hall Ticket: ' + exam.exam_name + ' - ' + exam.subject + ' (' + exam.exam_date_readable + ')', body: ticket(s, tid) } });\n});\nplan.held.forEach(function (s) {\n  const tid = 'HB-' + shortId + '-' + String(s.reg_no).toUpperCase();\n  out.push({ json: { ticket_id: tid, exam_id: exam.exam_id, reg_no: s.reg_no, student_name: s.name, student_email: s.email, dept: s.dept, room: '', bench: '', seat: '', status: 'Held Back', hold_reason: s.reason, to: s.email, subject: 'Hall Ticket not issued: ' + exam.exam_name + ' - ' + exam.subject, body: holdMail(s) } });\n});\nreturn out;"
+      },
+      "id": "5479c16d-b27a-48b5-baa8-32fc6327f4f7",
+      "name": "Build Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "h5g75lrSafScPstp",
+          "cachedResultName": "hall_tickets"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "exam_id": "={{ $json.exam_id }}",
+            "reg_no": "={{ $json.reg_no }}",
+            "student_name": "={{ $json.student_name }}",
+            "student_email": "={{ $json.student_email }}",
+            "dept": "={{ $json.dept }}",
+            "room": "={{ $json.room }}",
+            "bench": "={{ $json.bench }}",
+            "seat": "={{ $json.seat }}",
+            "status": "={{ $json.status }}",
+            "hold_reason": "={{ $json.hold_reason }}"
+          },
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "exam_id",
+              "displayName": "exam_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reg_no",
+              "displayName": "reg_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_name",
+              "displayName": "student_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "student_email",
+              "displayName": "student_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dept",
+              "displayName": "dept",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "room",
+              "displayName": "room",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "bench",
+              "displayName": "bench",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "seat",
+              "displayName": "seat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hold_reason",
+              "displayName": "hold_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0d5b8089-e9f3-4ce3-91b3-a26d2a8eaa75",
+      "name": "Save Tickets",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Build Records').all().filter(function (i) {\n  const e = String(i.json.to || '');\n  const at = e.indexOf('@');\n  return at > 0 && e.indexOf('.', at) > 0;\n});"
+      },
+      "id": "6b011fff-3946-4224-8e7b-b3fce49eff95",
+      "name": "Prepare Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        96
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Plan Exam\").first().json.officer_email }}",
+        "subject": "={{ $(\"Plan Exam\").first().json.officer_subject }}",
+        "message": "={{ $(\"Plan Exam\").first().json.officer_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d3eb5321-2132-4308-b2b9-5cdf51002f81",
+      "name": "Email Officer Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3360,
+        0
+      ],
+      "executeOnce": true,
+      "webhookId": "02a08137-5301-499e-ad5d-9a5cf3f4cb49",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Hall tickets sent",
+        "completionMessage": "=Exam {{ $(\"Plan Exam\").first().json.exam.exam_id }} saved. {{ $(\"Plan Exam\").first().json.exam.tickets_issued }} hall tickets emailed across {{ $(\"Plan Exam\").first().json.exam.rooms_used }} room(s). {{ $(\"Plan Exam\").first().json.exam.held_back }} students were held back and notified. The summary was sent to {{ $(\"Plan Exam\").first().json.officer_email }}.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #1e8e3e; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #1e8e3e; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "a84d127d-9b03-4db9-872c-2a4c937a615d",
+      "name": "Exam Saved",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        3584,
+        0
+      ],
+      "webhookId": "7048b116-d951-41ea-a66a-1ca2c2d584ce"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "1be31593-d398-4b9a-aaa3-1f54a5322416",
+      "name": "Wait 2 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        3360,
+        192
+      ],
+      "webhookId": "ebc2d3b4-51ce-49b9-9439-44bc3d9e962b"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c8ec1b5b-47e2-4ebd-8a1c-cd82ca21aec8",
+      "name": "Email Student",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3584,
+        272
+      ],
+      "webhookId": "716389f8-4ce1-4832-b82a-662c787b89f2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "1066dbcb-2e2b-43dc-8bb2-d41ad4179ff8",
+      "name": "Each Student",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3136,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Cancelled. Nothing was saved or sent.",
+        "completionMessage": "No exam was created and no hall tickets were emailed.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #f29900; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #b06000; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "6b9156bc-e749-44b2-a9db-51cbabf35202",
+      "name": "Exam Cancelled",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2240,
+        288
+      ],
+      "webhookId": "f520a91a-c1e5-4b10-a095-37ce384cdd12"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Exam not created. Nothing was saved or sent.",
+        "completionMessage": "={{ $json.error }}",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #d93025; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #d93025; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "f0d028a2-e7da-47cb-85f6-bb78270bbee9",
+      "name": "Cannot Create Exam",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1792,
+        384
+      ],
+      "webhookId": "3161375e-cffd-4e63-9adf-4bb56d351c6e"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Access denied.",
+        "completionMessage": "The access code is incorrect.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #d93025; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #d93025; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "0e5b3e20-05a2-4c9b-a966-2c58d4bde143",
+      "name": "Access Denied",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        672,
+        560
+      ],
+      "webhookId": "2b829746-89c0-4fd6-a1bc-d4b7eac01240"
+    },
+    {
+      "parameters": {
+        "content": "## Exam Hall Ticket and Seating Manager\n1. Open the production form URL (path: exam-hall-ticket) after publishing\n2. Config node: change access_code and the instructions printed on every ticket\n3. Attendance and fees are read from attendance_records and fee_records, matched on reg_no = student_id or on email. Students with no record are not held back\n4. Results are saved in the exams and hall_tickets data tables",
+        "height": 224,
+        "width": 384,
+        "color": 4
+      },
+      "id": "7fdb9623-efdd-46f4-9f7f-981fdc17fa0c",
+      "name": "Sticky Note 7636f8f8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        384
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Exam Setup Page": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Access Code Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access Code Correct?": {
+      "main": [
+        [
+          {
+            "node": "Get Students",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Access Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Students": {
+      "main": [
+        [
+          {
+            "node": "Get Attendance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Attendance": {
+      "main": [
+        [
+          {
+            "node": "Get Fees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Fees": {
+      "main": [
+        [
+          {
+            "node": "Plan Exam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Exam": {
+      "main": [
+        [
+          {
+            "node": "Plan Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Valid?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cannot Create Exam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Page": {
+      "main": [
+        [
+          {
+            "node": "Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Save Exam",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exam Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Exam": {
+      "main": [
+        [
+          {
+            "node": "Build Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Records": {
+      "main": [
+        [
+          {
+            "node": "Save Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Tickets": {
+      "main": [
+        [
+          {
+            "node": "Prepare Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Emails": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Officer Summary": {
+      "main": [
+        [
+          {
+            "node": "Exam Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Email Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Student": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Student": {
+      "main": [
+        [
+          {
+            "node": "Email Officer Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 2 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "fcc178f5-021a-465d-958a-80e2d63fa822",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "4b85212cf04a617aa4cd05e4ac4e2a29031f95a2b483036b3b667f1f39f504c1"
+  },
+  "nodeGroups": [],
+  "id": "tFNYyEgXUWE6oGb9",
+  "tags": []
+}
