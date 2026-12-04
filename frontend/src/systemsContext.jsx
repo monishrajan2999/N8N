@@ -36,3 +36,12 @@ export function groupSystems(systems) {
   }
   return [...groups.entries()];
 }
+
+export const DOMAINS = ['Healthcare', 'Education'];
+
+/** Systems split by domain: { Healthcare: [...], Education: [...] } */
+export function bySystemDomain(systems) {
+  const out = Object.fromEntries(DOMAINS.map((d) => [d, []]));
+  for (const s of systems || []) (out[s.domain] ?? out.Healthcare).push(s);
+  return out;
+}

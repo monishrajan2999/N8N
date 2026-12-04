@@ -56,7 +56,10 @@ export const api = {
   me: () => request('/api/auth/me'),
   login: (username, password) => request('/api/auth/login', { method: 'POST', json: { username, password } }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
+  updateProfile: (profile) => request('/api/profile', { method: 'PUT', json: profile }).then((d) => d.profile),
+  changePassword: (currentPassword, newPassword) => request('/api/profile/password', { method: 'POST', json: { currentPassword, newPassword } }),
   systems: () => request('/api/systems').then((d) => d.systems),
+  stats: () => request('/api/stats').then((d) => ({ ...d.today, n8nUrl: d.n8nUrl })),
   system: (id) => request(`/api/systems/${encodeURIComponent(id)}`).then((d) => d.system),
   execution: (id, signal) => request(`/api/executions/${encodeURIComponent(id)}`, { signal }).then((d) => d.execution),
 

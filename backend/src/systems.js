@@ -21,6 +21,15 @@ export function defaultEnvPrefix(id) {
   return `N8N_${id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
 }
 
+const DOMAINS = ['Healthcare', 'Education'];
+
+/** Domain from the definition, else guessed from the workflow name. */
+function pickDomain(raw) {
+  const named = DOMAINS.find((d) => d.toLowerCase() === String(raw.domain || '').toLowerCase());
+  if (named) return named;
+  return /educat|student|school/i.test(`${raw.group || ''} ${raw.name || ''}`) ? 'Education' : 'Healthcare';
+}
+
 function fail(file, message) {
   throw new Error(`${file}: ${message}`);
 }
@@ -130,6 +139,7 @@ export function normalizeSystem(raw, file) {
     id,
     name: String(raw.name || id),
     group: typeof raw.group === 'string' ? raw.group : null,
+    domain: pickDomain(raw),
     icon: typeof raw.icon === 'string' && /^[a-zA-Z]{1,20}$/.test(raw.icon) ? raw.icon : 'workflow',
     hidden: raw.hidden === true,
     form,
@@ -253,6 +263,7 @@ export function publicSystem(sys, runtime) {
     id: sys.id,
     name: sys.name,
     group: sys.group,
+    domain: sys.domain,
     icon: sys.icon,
     description: sys.description,
     multiStep: sys.form?.multiStep ?? false,

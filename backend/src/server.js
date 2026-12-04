@@ -5,7 +5,8 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
-import { createAuth } from './auth.js';
+import { createAuth, hashPassword } from './auth.js';
+import { createProfiles } from './profiles.js';
 import { publicSystem, resolveRuntime } from './systems.js';
 import { validateInputs } from './validate.js';
 import { callWebhook, WorkflowError } from './n8nClient.js';
@@ -16,7 +17,8 @@ const N8N_STARTED_MESSAGE = 'Workflow was started';
 
 export function createApp({ config, systems, logger = console }) {
   const app = express();
-  const auth = createAuth(config);
+  const profiles = createProfiles(config.dataDir);
+  const auth = createAuth(config, profiles);
   const store = new ExecutionStore({ ...config.executions, maxConcurrent: config.limits.maxConcurrent });
   const runtimeFor = (sys) => resolveRuntime(sys, config.env);
   const visible = () => [...systems.values()].filter((s) => !s.hidden);
@@ -94,6 +96,7 @@ export function createApp({ config, systems, logger = console }) {
       authEnabled: config.auth.enabled,
       authenticated: Boolean(identity),
       user: identity?.user ?? null,
+      profile: identity?.via === 'session' ? profiles.get(identity.user) : null,
     });
   });
   app.post('/api/auth/login', loginLimiter, auth.login);
@@ -279,6 +282,45 @@ export function createApp({ config, systems, logger = console }) {
     if (req.query.mode === 'async') return res.status(202).json({ execution: toPublic(exec) });
     await job;
     res.status(exec.status === 'failed' ? 502 : 200).json({ execution: toPublic(exec) });
+  });
+
+  // ---- profile (session users only; API keys have no profile)
+  const sessionUser = (req, res) => {
+    if (req.identity?.via === 'session') return req.identity.user;
+    res.status(403).json({ error: 'Profiles are only available when signed in with a username.' });
+    return null;
+  };
+  const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+  app.get('/api/profile', (req, res) => {
+    const user = sessionUser(req, res);
+    if (user) res.json({ profile: profiles.get(user) });
+  });
+
+  app.put('/api/profile', (req, res) => {
+    const user = sessionUser(req, res);
+    if (!user) return;
+    const email = clean(req.body?.email, 120);
+    if (email && !/^[^s@]+@[^s@]+.[^s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid email address.' });
+    }
+    profiles.update(user, { displayName: clean(req.body?.displayName, 80), email, jobTitle: clean(req.body?.jobTitle, 80) });
+    res.json({ profile: profiles.get(user) });
+  });
+
+  app.post('/api/profile/password', (req, res) => {
+    const user = sessionUser(req, res);
+    if (!user) return;
+    const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (!auth.checkPassword(user, current)) return res.status(400).json({ error: 'Current password is incorrect.' });
+    if (next.length < 5 || next.length > 200) return res.status(400).json({ error: 'New password must be 5 to 200 characters.' });
+    profiles.setPasswordHash(user, hashPassword(next));
+    res.json({ ok: true });
+  });
+
+  app.get('/api/stats', (req, res) => {
+    res.json({ today: store.todayStats(), n8nUrl: (process.env.N8N_BASE_URL || '').trim().replace(/\/+$/, '') });
   });
 
   app.get('/api/executions', (req, res) => {

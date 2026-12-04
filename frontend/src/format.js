@@ -24,3 +24,16 @@ export function initials(name) {
   const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0]?.slice(0, 2) ?? '?';
   return letters.toUpperCase();
 }
+
+/** "just now", "5 min ago", "3 h ago", or a short date. */
+export function formatAgo(iso) {
+  if (!iso) return 'Never';
+  const diff = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(diff)) return '–';
+  const min = Math.round(diff / 60000);
+  if (min < 1) return 'Just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `${h} h ago`;
+  return new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
+}

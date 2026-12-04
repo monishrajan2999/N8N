@@ -4,6 +4,9 @@ import { api, setUnauthorizedHandler } from './api.js';
 import Shell from './components/Shell.jsx';
 import { useToast } from './components/Toasts.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Home from './pages/Home.jsx';
+import Stats from './pages/Stats.jsx';
+import Settings from './pages/Settings.jsx';
 import SystemPage from './pages/SystemPage.jsx';
 import Login from './pages/Login.jsx';
 import { SystemsProvider } from './systemsContext.jsx';
@@ -14,7 +17,7 @@ function NotFound() {
       <h1>Page not found</h1>
       <p className="muted">The page you opened does not exist.</p>
       <Link to="/" className="btn btn-primary">
-        Back to overview
+        Back to home
       </Link>
     </div>
   );
@@ -83,9 +86,12 @@ export default function App() {
 
   return (
     <SystemsProvider>
-      <Shell appName={session.app.name} user={session.user} authEnabled={session.authEnabled} onLogout={logout}>
+      <Shell appName={session.app.name} user={session.profile?.displayName || session.user} authEnabled={session.authEnabled} onLogout={logout}>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/settings" element={<Settings session={session} onProfileChange={refresh} onLogout={logout} />} />
+          <Route path="/dashboard" element={<Stats />} />
+          <Route path="/workflows" element={<Dashboard />} />
           <Route path="/systems/:id" element={<SystemPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -51,7 +51,7 @@ function verifyToken(token, secret) {
   }
 }
 
-export function createAuth(config) {
+export function createAuth(config, profiles = null) {
   const { auth } = config;
   // Used so that unknown usernames take as long to reject as wrong passwords.
   const dummyHash = hashPassword(crypto.randomBytes(12).toString('hex'));
@@ -84,6 +84,12 @@ export function createAuth(config) {
   return {
     identify,
 
+    /** Checks a password against the current hash (changed password first, else APP_USERS). */
+    checkPassword(username, password) {
+      const stored = profiles?.passwordHash(username) ?? auth.users.get(username);
+      return stored !== undefined && verifyPassword(String(password), stored);
+    },
+
     requireAuth(req, res, next) {
       const identity = identify(req);
       if (!identity) return res.status(401).json({ error: 'Authentication required.' });
@@ -98,7 +104,8 @@ export function createAuth(config) {
       if (!username || !password || username.length > 100 || password.length > 1000) {
         return res.status(400).json({ error: 'Username and password are required.' });
       }
-      const stored = auth.users.get(username);
+      const known = auth.users.has(username);
+      const stored = known ? (profiles?.passwordHash(username) ?? auth.users.get(username)) : undefined;
       const ok = verifyPassword(password, stored ?? dummyHash) && stored !== undefined;
       if (!ok) return res.status(401).json({ error: 'Invalid username or password.' });
 

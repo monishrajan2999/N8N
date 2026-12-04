@@ -19,6 +19,10 @@ export class ExecutionStore {
     this.maxQueued = maxQueued ?? maxConcurrent * 5;
     this.running = 0;
     this.queue = [];
+    // Daily counters (in memory, last 7 days). They outlive the record TTL but not a restart.
+    this.days = new Map();
+    // Per-workflow totals since the server started: counts and the latest finished run.
+    this.totals = new Map();
   }
 
   create({ systemId, systemName, user, inputKeys }) {
@@ -94,6 +98,48 @@ export class ExecutionStore {
     this.internal.delete(exec.id);
     exec.finishedAt = new Date().toISOString();
     exec.durationMs = Date.parse(exec.finishedAt) - Date.parse(exec.startedAt || exec.createdAt);
+    this.#tally(exec);
+  }
+
+  static dayKey(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  #tally(exec) {
+    const when = new Date(exec.finishedAt);
+    const key = ExecutionStore.dayKey(when);
+    let day = this.days.get(key);
+    if (!day) {
+      day = { completed: 0, failed: 0, hourly: Array(24).fill(0), bySystem: {} };
+      this.days.set(key, day);
+      for (const old of [...this.days.keys()].sort().slice(0, -7)) this.days.delete(old);
+    }
+    const ok = exec.status === 'completed';
+    const t = this.totals.get(exec.systemId) ?? { completed: 0, failed: 0, lastAt: null, lastStatus: null };
+    t[ok ? 'completed' : 'failed'] += 1;
+    t.lastAt = exec.finishedAt;
+    t.lastStatus = exec.status;
+    this.totals.set(exec.systemId, t);
+    day[ok ? 'completed' : 'failed'] += 1;
+    day.hourly[when.getHours()] += 1;
+    const sys = (day.bySystem[exec.systemId] ||= { name: exec.systemName, completed: 0, failed: 0 });
+    sys[ok ? 'completed' : 'failed'] += 1;
+  }
+
+  /** Counts for today plus runs still in progress right now. */
+  todayStats() {
+    this.prune();
+    const day = this.days.get(ExecutionStore.dayKey()) ?? { completed: 0, failed: 0, hourly: Array(24).fill(0), bySystem: {} };
+    const active = [...this.items.values()].filter((e) => ['pending', 'running', 'waiting'].includes(e.status)).length;
+    const systems = {};
+    for (const [id, t] of this.totals) systems[id] = { ...t, active: 0 };
+    for (const e of this.items.values()) {
+      if (!['pending', 'running', 'waiting'].includes(e.status)) continue;
+      const row = (systems[e.systemId] ||= { completed: 0, failed: 0, lastAt: null, lastStatus: null, active: 0 });
+      row.active += 1;
+    }
+    return { date: ExecutionStore.dayKey(), total: day.completed + day.failed, ...day, active, systems };
   }
 
   get(id) {

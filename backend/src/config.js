@@ -58,6 +58,7 @@ export function loadConfig(env = process.env) {
     corsOrigins: list(env.CORS_ORIGINS),
     serveFrontend: bool(env.SERVE_FRONTEND, true),
     frontendDist: path.resolve(BACKEND_ROOT, env.FRONTEND_DIST || '../frontend/dist'),
+    dataDir: path.resolve(BACKEND_ROOT, env.DATA_DIR || 'data'),
     systemsDir: path.resolve(BACKEND_ROOT, env.SYSTEMS_DIR || 'systems'),
     auth: {
       enabled: bool(env.AUTH_ENABLED, true),
