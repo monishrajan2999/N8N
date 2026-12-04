@@ -1,0 +1,361 @@
+{
+  "id": "take-token",
+  "name": "Take an Outpatient Token",
+  "description": "Fill in your details to join the queue. You will get your token number and a link to check your place.",
+  "group": "Outpatient Queue Token",
+  "accent": "#0f8b8d",
+  "order": 9,
+  "envPrefix": "N8N_TAKE_TOKEN",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Token Not Issued Page, Token Issued Page."
+  },
+  "inputs": [
+    {
+      "name": "patient_name",
+      "label": "Patient name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0"
+    },
+    {
+      "name": "phone",
+      "label": "Phone number",
+      "type": "text",
+      "required": true,
+      "formField": "field-1"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2"
+    },
+    {
+      "name": "department",
+      "label": "Department",
+      "type": "select",
+      "required": true,
+      "formField": "field-3",
+      "options": [
+        {
+          "label": "General Medicine",
+          "value": "General Medicine"
+        },
+        {
+          "label": "Pediatrics",
+          "value": "Pediatrics"
+        },
+        {
+          "label": "Orthopedics",
+          "value": "Orthopedics"
+        },
+        {
+          "label": "Dental",
+          "value": "Dental"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/outpatient-queue-token.json",
+    "workflowName": "Outpatient Queue Token",
+    "workflowId": "JAtKBCjhDeo9W3yM",
+    "active": true,
+    "triggerNode": "Take a Token Form",
+    "productionPath": "/form/take-token",
+    "authentication": "none",
+    "analyzedAt": "2026-12-04T10:58:35.336Z"
+  },
+  "icon": "clipboard",
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Take a Token Form",
+        "kind": "form",
+        "x": 0,
+        "y": 96,
+        "start": true
+      },
+      {
+        "name": "Get Department",
+        "kind": "table",
+        "x": 224,
+        "y": 96
+      },
+      {
+        "name": "Get Today Tokens",
+        "kind": "table",
+        "x": 448,
+        "y": 96
+      },
+      {
+        "name": "Check Rules and Build Token",
+        "kind": "code",
+        "x": 672,
+        "y": 96
+      },
+      {
+        "name": "Token Allowed?",
+        "kind": "condition",
+        "x": 896,
+        "y": 96
+      },
+      {
+        "name": "Save Token",
+        "kind": "table",
+        "x": 1120,
+        "y": 0
+      },
+      {
+        "name": "Email Token Details",
+        "kind": "email",
+        "x": 1344,
+        "y": 0
+      },
+      {
+        "name": "Token Issued Page",
+        "kind": "form",
+        "x": 1568,
+        "y": 0
+      },
+      {
+        "name": "Token Not Issued Page",
+        "kind": "form",
+        "x": 1120,
+        "y": 192
+      },
+      {
+        "name": "Get Department Tokens For Status",
+        "kind": "table",
+        "x": 224,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Build Status Page",
+        "kind": "code",
+        "x": 448,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Show Status Page",
+        "kind": "reply",
+        "x": 672,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Call Next Form",
+        "kind": "form",
+        "x": 0,
+        "y": 928,
+        "other": true
+      },
+      {
+        "name": "Get Department For Call Next",
+        "kind": "table",
+        "x": 224,
+        "y": 928,
+        "other": true
+      },
+      {
+        "name": "Get Tokens For Call Next",
+        "kind": "table",
+        "x": 448,
+        "y": 928,
+        "other": true
+      },
+      {
+        "name": "Plan Next Call",
+        "kind": "code",
+        "x": 672,
+        "y": 928,
+        "other": true
+      },
+      {
+        "name": "Anyone Being Served?",
+        "kind": "condition",
+        "x": 896,
+        "y": 640,
+        "other": true
+      },
+      {
+        "name": "Mark Current Done",
+        "kind": "table",
+        "x": 1120,
+        "y": 640,
+        "other": true
+      },
+      {
+        "name": "Is Next Patient Available?",
+        "kind": "condition",
+        "x": 896,
+        "y": 832,
+        "other": true
+      },
+      {
+        "name": "Mark Next Serving",
+        "kind": "table",
+        "x": 1120,
+        "y": 832,
+        "other": true
+      },
+      {
+        "name": "Email Next Patient",
+        "kind": "email",
+        "x": 1344,
+        "y": 832,
+        "other": true
+      },
+      {
+        "name": "Is Nearby Patient Due?",
+        "kind": "condition",
+        "x": 896,
+        "y": 1024,
+        "other": true
+      },
+      {
+        "name": "Mark Nearby Notified",
+        "kind": "table",
+        "x": 1120,
+        "y": 1024,
+        "other": true
+      },
+      {
+        "name": "Email Nearby Patient",
+        "kind": "email",
+        "x": 1344,
+        "y": 1024,
+        "other": true
+      },
+      {
+        "name": "Staff Result Page",
+        "kind": "form",
+        "x": 896,
+        "y": 1216,
+        "other": true
+      },
+      {
+        "name": "Check My Place Webhook",
+        "kind": "webhook",
+        "x": 0,
+        "y": 416,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Take a Token Form",
+        "to": "Get Department"
+      },
+      {
+        "from": "Get Department",
+        "to": "Get Today Tokens"
+      },
+      {
+        "from": "Get Today Tokens",
+        "to": "Check Rules and Build Token"
+      },
+      {
+        "from": "Check Rules and Build Token",
+        "to": "Token Allowed?"
+      },
+      {
+        "from": "Token Allowed?",
+        "to": "Save Token",
+        "label": "yes"
+      },
+      {
+        "from": "Token Allowed?",
+        "to": "Token Not Issued Page",
+        "label": "no"
+      },
+      {
+        "from": "Save Token",
+        "to": "Email Token Details"
+      },
+      {
+        "from": "Email Token Details",
+        "to": "Token Issued Page"
+      },
+      {
+        "from": "Get Department Tokens For Status",
+        "to": "Build Status Page"
+      },
+      {
+        "from": "Build Status Page",
+        "to": "Show Status Page"
+      },
+      {
+        "from": "Call Next Form",
+        "to": "Get Department For Call Next"
+      },
+      {
+        "from": "Get Department For Call Next",
+        "to": "Get Tokens For Call Next"
+      },
+      {
+        "from": "Get Tokens For Call Next",
+        "to": "Plan Next Call"
+      },
+      {
+        "from": "Plan Next Call",
+        "to": "Anyone Being Served?"
+      },
+      {
+        "from": "Plan Next Call",
+        "to": "Is Next Patient Available?"
+      },
+      {
+        "from": "Plan Next Call",
+        "to": "Is Nearby Patient Due?"
+      },
+      {
+        "from": "Plan Next Call",
+        "to": "Staff Result Page"
+      },
+      {
+        "from": "Anyone Being Served?",
+        "to": "Mark Current Done",
+        "label": "yes"
+      },
+      {
+        "from": "Is Next Patient Available?",
+        "to": "Mark Next Serving",
+        "label": "yes"
+      },
+      {
+        "from": "Mark Next Serving",
+        "to": "Email Next Patient"
+      },
+      {
+        "from": "Is Nearby Patient Due?",
+        "to": "Mark Nearby Notified",
+        "label": "yes"
+      },
+      {
+        "from": "Mark Nearby Notified",
+        "to": "Email Nearby Patient"
+      },
+      {
+        "from": "Check My Place Webhook",
+        "to": "Get Department Tokens For Status"
+      }
+    ]
+  },
+  "form": {
+    "path": "take-token",
+    "submittedText": "",
+    "buttonLabel": null,
+    "multiStep": true
+  }
+}

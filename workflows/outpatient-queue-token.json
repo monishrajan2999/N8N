@@ -1,0 +1,1152 @@
+{
+  "name": "Outpatient Queue Token",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Take an Outpatient Token",
+        "formDescription": "Fill in your details to join the queue. You will get your token number and a link to check your place.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Patient name",
+              "fieldName": "patient_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone number",
+              "fieldName": "phone",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "fieldName": "department",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "General Medicine"
+                  },
+                  {
+                    "option": "Pediatrics"
+                  },
+                  {
+                    "option": "Orthopedics"
+                  },
+                  {
+                    "option": "Dental"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "path": "take-token"
+        }
+      },
+      "id": "98468ed3-31a4-4ec1-9c68-001a6544a657",
+      "name": "Take a Token Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "146bcbd9-a19b-4141-b2e1-6451d8eac73e"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Qp982GTKAqgu6Y0u"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "name",
+              "keyValue": "={{ $json.department }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "b84ca4fb-92fe-4013-8389-c36a4f535989",
+      "name": "Get Department",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        96
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "department",
+              "keyValue": "={{ $(\"Take a Token Form\").item.json.department }}"
+            },
+            {
+              "keyName": "queue_date",
+              "keyValue": "={{ $now.toFormat(\"yyyy-MM-dd\") }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "5b416243-72c4-4112-bce2-fb79a6597b92",
+      "name": "Get Today Tokens",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        96
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Take a Token Form').first().json;\nconst dept = $('Get Department').first().json;\nconst rows = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r.token_no; });\nconst name = String(f.patient_name || f['Patient name'] || '').trim();\nconst phone = String(f.phone || f['Phone number'] || '').split(' ').join('');\nconst email = String(f.email || f['Email'] || '').trim();\nconst today = $now.toFormat('yyyy-MM-dd');\nconst nowTime = $now.toFormat('HH:mm');\nfunction fail(msg) { return [{ json: { ok: false, message: msg } }]; }\nif (!dept.code) { return fail('We could not find that department. Please try again.'); }\nif (nowTime < dept.open_time || nowTime >= dept.close_time) { return fail(dept.name + ' is open from ' + dept.open_time + ' to ' + dept.close_time + '. Please come back during these hours.'); }\nif (rows.length >= Number(dept.daily_limit)) { return fail('All tokens for ' + dept.name + ' have been issued for today.'); }\nconst active = rows.some(function (r) { return r.phone === phone && (r.status === 'Waiting' || r.status === 'Serving'); });\nif (active) { return fail('This phone number already has an active token for ' + dept.name + ' today.'); }\nlet maxSeq = 0;\nrows.forEach(function (r) { if (Number(r.token_seq) > maxSeq) { maxSeq = Number(r.token_seq); } });\nconst seq = maxSeq + 1;\nconst tokenNo = dept.code + '-' + ('00' + seq).slice(-3);\nconst ahead = rows.filter(function (r) { return r.status === 'Waiting'; }).length;\nconst avg = Number(dept.avg_minutes);\nreturn [{ json: {\n  ok: true,\n  message: '',\n  token_no: tokenNo,\n  token_seq: seq,\n  department: dept.name,\n  patient_name: name,\n  phone: phone,\n  email: email,\n  status: 'Waiting',\n  issued_at: $now.toISO(),\n  queue_date: today,\n  avg_minutes: avg,\n  room: dept.room,\n  nearby_notified: false,\n  people_ahead: ahead,\n  wait_minutes: ahead * avg,\n  status_link: 'https://hosdomain.app.n8n.cloud/webhook/queue-status?token=' + tokenNo\n} }];"
+      },
+      "id": "fb6a3f4a-f774-4528-b4f1-bbf063290e02",
+      "name": "Check Rules and Build Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c5ca0e76-3b93-4685-9087-9debfbb91639",
+      "name": "Token Allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "token_no": "={{ $json.token_no }}",
+            "token_seq": "={{ $json.token_seq }}",
+            "department": "={{ $json.department }}",
+            "patient_name": "={{ $json.patient_name }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email }}",
+            "status": "={{ $json.status }}",
+            "issued_at": "={{ $json.issued_at }}",
+            "queue_date": "={{ $json.queue_date }}",
+            "avg_minutes": "={{ $json.avg_minutes }}",
+            "room": "={{ $json.room }}",
+            "nearby_notified": "={{ $json.nearby_notified }}"
+          },
+          "schema": [
+            {
+              "id": "token_no",
+              "displayName": "token_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token_seq",
+              "displayName": "token_seq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "patient_name",
+              "displayName": "patient_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issued_at",
+              "displayName": "issued_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "queue_date",
+              "displayName": "queue_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "avg_minutes",
+              "displayName": "avg_minutes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "room",
+              "displayName": "room",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nearby_notified",
+              "displayName": "nearby_notified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f10c2900-086c-46e6-92b2-1acdb15995fd",
+      "name": "Save Token",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Check Rules and Build Token\").item.json.email }}",
+        "subject": "=Your token {{ $(\"Check Rules and Build Token\").item.json.token_no }} - {{ $(\"Check Rules and Build Token\").item.json.department }}",
+        "message": "=<p>Hello {{ $(\"Check Rules and Build Token\").item.json.patient_name }},</p><p>Your token is <b>{{ $(\"Check Rules and Build Token\").item.json.token_no }}</b> for {{ $(\"Check Rules and Build Token\").item.json.department }}.</p><p>{{ $(\"Check Rules and Build Token\").item.json.people_ahead }} people ahead of you. Estimated wait: about {{ $(\"Check Rules and Build Token\").item.json.wait_minutes }} minutes.</p><p><a href=\"{{ $(\"Check Rules and Build Token\").item.json.status_link }}\">Check my place</a></p><p>We will email you again when your turn is close.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "55d307e1-ab0a-49bb-ab15-5353b2b3a946",
+      "name": "Email Token Details",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        0
+      ],
+      "webhookId": "85e6537f-5ddf-4d59-8f4c-be37f3b6fe18",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "=Your token is {{ $(\"Check Rules and Build Token\").item.json.token_no }}",
+        "completionMessage": "={{ $(\"Check Rules and Build Token\").item.json.people_ahead }} people ahead of you. About {{ $(\"Check Rules and Build Token\").item.json.wait_minutes }} minutes. We have emailed you these details with a Check my place link.",
+        "options": {}
+      },
+      "id": "2edf85bb-4023-49cd-842c-54be20b23ba3",
+      "name": "Token Issued Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1568,
+        0
+      ],
+      "webhookId": "d58544af-cad8-4be4-8e41-0a972e1f56d6"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Sorry, we could not issue a token",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "bddef00e-cfd0-4351-b462-1b9705556778",
+      "name": "Token Not Issued Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        192
+      ],
+      "webhookId": "0b9230ca-111b-4442-a42f-3243e953d713"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "token_no",
+              "condition": "ilike",
+              "keyValue": "={{ String($json.query.token || \"\").toUpperCase().split(\"-\")[0] }}-%"
+            },
+            {
+              "keyName": "queue_date",
+              "keyValue": "={{ $now.toFormat(\"yyyy-MM-dd\") }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "731749c2-a5ab-4f4b-bbe3-93d9416bca6c",
+      "name": "Get Department Tokens For Status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        416
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = String($('Check My Place Webhook').first().json.query.token || '').trim().toUpperCase();\nconst rows = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r.token_no; });\nconst mine = rows.find(function (r) { return String(r.token_no).toUpperCase() === q; });\nconst serving = rows.find(function (r) { return r.status === 'Serving'; });\nfunction page(title, lines) {\n  return '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta http-equiv=\"refresh\" content=\"30\"><title>Check my place</title><style>body{font-family:Arial,sans-serif;background:#f4f7fb;margin:0;padding:24px}.card{max-width:420px;margin:40px auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.1)}h1{font-size:22px;margin:0 0 12px;color:#0b5394}p{font-size:16px;margin:8px 0;color:#222}.small{color:#666;font-size:13px}</style></head><body><div class=\"card\"><h1>' + title + '</h1>' + lines.map(function (l) { return '<p>' + l + '</p>'; }).join('') + '<p class=\"small\">This page refreshes every 30 seconds.</p></div></body></html>';\n}\nlet html;\nif (!mine) {\n  html = page('Token not found', ['We could not find this token for today. Please use the link from your email.']);\n} else {\n  const ahead = rows.filter(function (r) { return r.status === 'Waiting' && Number(r.token_seq) < Number(mine.token_seq); }).length;\n  const wait = ahead * Number(mine.avg_minutes || 0);\n  const nowServing = serving ? serving.token_no : 'nobody yet';\n  if (mine.status === 'Waiting') {\n    html = page('You are ' + mine.token_no, ['Now serving ' + nowServing + '.', ahead + ' people ahead of you.', 'About ' + wait + ' minutes.']);\n  } else if (mine.status === 'Serving') {\n    html = page('It is your turn', ['Please go to ' + mine.room + ' now.']);\n  } else {\n    html = page('Visit complete', ['Token ' + mine.token_no + ' has been completed. Thank you.']);\n  }\n}\nreturn [{ json: { html: html } }];"
+      },
+      "id": "93d59ae6-bd82-4abd-9bb5-ce871a3bc3b4",
+      "name": "Build Status Page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "30213756-3fd5-4023-9bca-11f0383645d5",
+      "name": "Show Status Page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Call Next Patient",
+        "formDescription": "Choose your department and press Call next.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "fieldName": "department",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "General Medicine"
+                  },
+                  {
+                    "option": "Pediatrics"
+                  },
+                  {
+                    "option": "Orthopedics"
+                  },
+                  {
+                    "option": "Dental"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Call next",
+          "path": "call-next"
+        }
+      },
+      "id": "657bbe12-7f1f-493d-8ac3-8649d65f186f",
+      "name": "Call Next Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        928
+      ],
+      "webhookId": "4d2c19e4-fa9e-4702-94eb-395d2205bee5"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "Qp982GTKAqgu6Y0u"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "name",
+              "keyValue": "={{ $json.department }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "47bbb431-4a80-4284-8b3a-6874e106d4aa",
+      "name": "Get Department For Call Next",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "department",
+              "keyValue": "={{ $(\"Call Next Form\").item.json.department }}"
+            },
+            {
+              "keyName": "queue_date",
+              "keyValue": "={{ $now.toFormat(\"yyyy-MM-dd\") }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "75953e7d-567b-43a0-a68a-311b5ac6d638",
+      "name": "Get Tokens For Call Next",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        928
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const dept = $('Get Department For Call Next').first().json;\nconst rows = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r.token_no; });\nconst current = rows.find(function (r) { return r.status === 'Serving'; });\nconst waiting = rows.filter(function (r) { return r.status === 'Waiting'; }).sort(function (a, b) { return Number(a.token_seq) - Number(b.token_seq); });\nconst next = waiting[0];\nconst remaining = waiting.slice(1);\nconst nearby = remaining[3];\nconst doneText = current ? 'Marked ' + current.token_no + ' as done. ' : '';\nlet title;\nlet message;\nif (next) {\n  title = 'Now serving ' + next.token_no + ' (' + next.patient_name + ')';\n  message = doneText + 'Next: ' + (remaining[0] ? remaining[0].token_no : 'nobody') + '. ' + remaining.length + ' waiting.';\n} else {\n  title = 'No patients waiting';\n  message = doneText + 'There is nobody in the queue for ' + dept.name + '.';\n}\nreturn [{ json: {\n  has_current: !!current,\n  current_id: current ? current.id : null,\n  has_next: !!next,\n  next_id: next ? next.id : null,\n  next_token: next ? next.token_no : '',\n  next_name: next ? next.patient_name : '',\n  next_email: next ? next.email : '',\n  room: dept.room,\n  has_nearby: !!nearby && !nearby.nearby_notified,\n  nearby_id: nearby ? nearby.id : null,\n  nearby_token: nearby ? nearby.token_no : '',\n  nearby_name: nearby ? nearby.patient_name : '',\n  nearby_email: nearby ? nearby.email : '',\n  summary_title: title,\n  summary_message: message\n} }];"
+      },
+      "id": "c598b5fd-2bdd-4dc3-a0eb-381cde7bd6d9",
+      "name": "Plan Next Call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.has_current }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "32f7b0c8-a680-425e-83b3-361b350af3ce",
+      "name": "Anyone Being Served?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.current_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Done",
+            "completed_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "completed_at",
+              "displayName": "completed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f10c1a4c-a2e3-43cf-801b-b5745cd4f202",
+      "name": "Mark Current Done",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.has_next }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "28951803-a7fd-48e0-8c73-734c2a3b25eb",
+      "name": "Is Next Patient Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.next_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Serving",
+            "called_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "called_at",
+              "displayName": "called_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a5e1ee6-149e-44e2-99ad-49513ceec500",
+      "name": "Mark Next Serving",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Plan Next Call\").item.json.next_email }}",
+        "subject": "=It is your turn - token {{ $(\"Plan Next Call\").item.json.next_token }}",
+        "message": "=<p>Hello {{ $(\"Plan Next Call\").item.json.next_name }},</p><p>Please go to <b>{{ $(\"Plan Next Call\").item.json.room }}</b> now. Your token is {{ $(\"Plan Next Call\").item.json.next_token }}.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9b172329-d9fa-40ae-80ec-aa7b01057e4d",
+      "name": "Email Next Patient",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        832
+      ],
+      "webhookId": "822a4d63-2297-4cde-bdb9-63834683a277",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.has_nearby }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2a7243e2-1d99-497d-a24c-ae870c93436c",
+      "name": "Is Nearby Patient Due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "ieze4qgWeMclvrzG"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.nearby_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nearby_notified": true
+          },
+          "schema": [
+            {
+              "id": "nearby_notified",
+              "displayName": "nearby_notified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f3b4b235-c72a-4824-b7a6-75facc8c27b3",
+      "name": "Mark Nearby Notified",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Plan Next Call\").item.json.nearby_email }}",
+        "subject": "=Your turn is close - token {{ $(\"Plan Next Call\").item.json.nearby_token }}",
+        "message": "=<p>Hello {{ $(\"Plan Next Call\").item.json.nearby_name }},</p><p>Your turn is close. Please come to the waiting area. Your token is {{ $(\"Plan Next Call\").item.json.nearby_token }}.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "354ed424-afb7-4338-b40c-2ef77c295564",
+      "name": "Email Nearby Patient",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        1024
+      ],
+      "webhookId": "e73c8295-3bfb-46a5-bf1d-33b5853ae037",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "={{ $(\"Plan Next Call\").item.json.summary_title }}",
+        "completionMessage": "={{ $(\"Plan Next Call\").item.json.summary_message }}",
+        "options": {}
+      },
+      "id": "8b13bf3f-6ab9-4bf3-a033-1046ad7879c6",
+      "name": "Staff Result Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        896,
+        1216
+      ],
+      "webhookId": "d3840e27-6fb2-45d5-89ea-5087638dd6f1"
+    },
+    {
+      "parameters": {
+        "path": "queue-status",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "263a0482-219b-4fcc-9e7e-41b504bcd505",
+      "name": "Check My Place Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        416
+      ],
+      "webhookId": "1e35cba9-9ad0-4439-9431-af1d4ec82701"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Take a Token Form": {
+      "main": [
+        [
+          {
+            "node": "Get Department",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Department": {
+      "main": [
+        [
+          {
+            "node": "Get Today Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Today Tokens": {
+      "main": [
+        [
+          {
+            "node": "Check Rules and Build Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Rules and Build Token": {
+      "main": [
+        [
+          {
+            "node": "Token Allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Allowed?": {
+      "main": [
+        [
+          {
+            "node": "Save Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Token Not Issued Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Token": {
+      "main": [
+        [
+          {
+            "node": "Email Token Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Token Details": {
+      "main": [
+        [
+          {
+            "node": "Token Issued Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Department Tokens For Status": {
+      "main": [
+        [
+          {
+            "node": "Build Status Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Status Page": {
+      "main": [
+        [
+          {
+            "node": "Show Status Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Next Form": {
+      "main": [
+        [
+          {
+            "node": "Get Department For Call Next",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Department For Call Next": {
+      "main": [
+        [
+          {
+            "node": "Get Tokens For Call Next",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tokens For Call Next": {
+      "main": [
+        [
+          {
+            "node": "Plan Next Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Next Call": {
+      "main": [
+        [
+          {
+            "node": "Anyone Being Served?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Next Patient Available?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Nearby Patient Due?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Staff Result Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone Being Served?": {
+      "main": [
+        [
+          {
+            "node": "Mark Current Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Next Patient Available?": {
+      "main": [
+        [
+          {
+            "node": "Mark Next Serving",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Next Serving": {
+      "main": [
+        [
+          {
+            "node": "Email Next Patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Nearby Patient Due?": {
+      "main": [
+        [
+          {
+            "node": "Mark Nearby Notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Nearby Notified": {
+      "main": [
+        [
+          {
+            "node": "Email Nearby Patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check My Place Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Department Tokens For Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "69fa3de5-82f2-4a3d-be55-66c040d0aeba",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [],
+  "id": "JAtKBCjhDeo9W3yM",
+  "tags": []
+}

@@ -117,7 +117,7 @@ export default function Dashboard() {
   const history = useHistory();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('all');
+  const [picked, setPicked] = useState(null);
   const [sort, setSort] = useState('name');
 
   const domains = bySystemDomain(systems);
@@ -128,10 +128,14 @@ export default function Dashboard() {
 
   const categories = useMemo(() => [...new Set(inDomain.map((s) => s.group).filter(Boolean))], [inDomain]);
 
+  // One workflow at a time: the picked one, else the first. A search looks across the whole domain.
+  const category = categories.includes(picked) ? picked : categories[0];
+  const q0 = query.trim();
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     const rows = inDomain
-      .filter((s) => category === 'all' || s.group === category)
+      .filter((s) => q || !category || s.group === category)
       .filter((s) => !q || `${s.name} ${s.description ?? ''} ${s.about?.summary ?? ''} ${s.group ?? ''}`.toLowerCase().includes(q))
       .map((s) => ({ system: s, stat: perSystem[s.id], status: workflowStatus(s, perSystem[s.id]) }));
     const runs = (r) => (r.stat?.completed ?? 0) + (r.stat?.failed ?? 0);
@@ -148,17 +152,14 @@ export default function Dashboard() {
   const total = inDomain.length;
   const ready = inDomain.filter((s) => s.ready).length;
   const sum = (key) => inDomain.reduce((n, s) => n + (perSystem[s.id]?.[key] ?? 0), 0);
-  const filtering = query.trim() !== '' || category !== 'all';
+  const filtering = q0 !== '';
   const createUrl = stats?.n8nUrl ? `${stats.n8nUrl}/workflow/new` : null;
 
   const pickDomain = (d) => {
     setParams({ domain: d }, { replace: true });
-    setCategory('all');
+    setPicked(null);
   };
-  const reset = () => {
-    setQuery('');
-    setCategory('all');
-  };
+  const reset = () => setQuery('');
 
   return (
     <div className="page">
@@ -223,10 +224,18 @@ export default function Dashboard() {
       </div>
 
       {categories.length > 1 && (
-        <div className="filter-chips" role="group" aria-label="Category">
-          {['all', ...categories].map((c) => (
-            <button key={c} className={`filter-chip ${category === c ? 'on' : ''}`} aria-pressed={category === c} onClick={() => setCategory(c)}>
-              {c === 'all' ? 'All categories' : c}
+        <div className="filter-chips" role="group" aria-label="Workflow">
+          {categories.map((c) => (
+            <button
+              key={c}
+              className={`filter-chip ${!q0 && category === c ? 'on' : ''}`}
+              aria-pressed={!q0 && category === c}
+              onClick={() => {
+                setPicked(c);
+                setQuery('');
+              }}
+            >
+              {c}
             </button>
           ))}
         </div>
@@ -245,7 +254,7 @@ export default function Dashboard() {
           <h2>{filtering ? 'No workflows match' : `No ${active.toLowerCase()} workflows yet`}</h2>
           <p className="muted">
             {filtering ? (
-              'Try a different search or category.'
+              'Try a different search.'
             ) : (
               <>
                 Add an n8n export to <code>workflows/</code>, run <code>npm run analyze</code>, set <code>"domain": "{active}"</code> in its system file and restart the backend.
@@ -254,7 +263,7 @@ export default function Dashboard() {
           </p>
           {filtering && (
             <button className="btn btn-ghost btn-sm" onClick={reset}>
-              Clear filters
+              Clear search
             </button>
           )}
         </div>

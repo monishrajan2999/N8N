@@ -1,0 +1,483 @@
+{
+  "id": "exam-hall-ticket",
+  "name": "Exam Hall Ticket and Seating Manager",
+  "description": "Set up the exam, choose the students and add the rooms. You will review the room-wise seating plan and confirm before any ticket is sent or saved.",
+  "group": "Exam Hall Ticket and Seating Manager",
+  "accent": "#123047",
+  "order": 9,
+  "envPrefix": "N8N_EXAM_HALL_TICKET",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Access Denied, Confirm Page, Cannot Create Exam, Exam Cancelled, Exam Saved."
+  },
+  "inputs": [
+    {
+      "name": "Access Code",
+      "label": "Access Code",
+      "type": "text",
+      "required": true,
+      "formField": "field-1"
+    },
+    {
+      "name": "Officer Email",
+      "label": "Officer Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2",
+      "placeholder": "Receives the summary and held-back list"
+    },
+    {
+      "name": "Exam Name",
+      "label": "Exam Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-4",
+      "placeholder": "e.g. Semester End Examination - Dec 2026"
+    },
+    {
+      "name": "Subject",
+      "label": "Subject",
+      "type": "text",
+      "required": true,
+      "formField": "field-5",
+      "placeholder": "e.g. Data Structures"
+    },
+    {
+      "name": "Exam Date",
+      "label": "Exam Date",
+      "type": "date",
+      "required": true,
+      "formField": "field-6"
+    },
+    {
+      "name": "Session",
+      "label": "Session",
+      "type": "select",
+      "required": true,
+      "formField": "field-7",
+      "options": [
+        {
+          "label": "FN (Forenoon)",
+          "value": "FN (Forenoon)"
+        },
+        {
+          "label": "AN (Afternoon)",
+          "value": "AN (Afternoon)"
+        }
+      ]
+    },
+    {
+      "name": "Start Time",
+      "label": "Start Time",
+      "type": "text",
+      "required": false,
+      "formField": "field-8",
+      "placeholder": "HH:MM 24-hour. Leave blank for FN 09:30 / AN 14:00"
+    },
+    {
+      "name": "Report Before (minutes)",
+      "label": "Report Before (minutes)",
+      "type": "number",
+      "required": false,
+      "formField": "field-9",
+      "default": 30
+    },
+    {
+      "name": "Batch",
+      "label": "Batch",
+      "type": "select",
+      "required": true,
+      "formField": "field-11",
+      "options": [
+        {
+          "label": "2025",
+          "value": "2025"
+        },
+        {
+          "label": "2026",
+          "value": "2026"
+        },
+        {
+          "label": "2027",
+          "value": "2027"
+        },
+        {
+          "label": "2028",
+          "value": "2028"
+        }
+      ]
+    },
+    {
+      "name": "Departments",
+      "label": "Departments",
+      "type": "multiselect",
+      "required": true,
+      "formField": "field-12",
+      "options": [
+        {
+          "label": "ALL",
+          "value": "ALL"
+        },
+        {
+          "label": "CSE",
+          "value": "CSE"
+        },
+        {
+          "label": "IT",
+          "value": "IT"
+        },
+        {
+          "label": "ECE",
+          "value": "ECE"
+        },
+        {
+          "label": "EEE",
+          "value": "EEE"
+        },
+        {
+          "label": "MECH",
+          "value": "MECH"
+        },
+        {
+          "label": "CIVIL",
+          "value": "CIVIL"
+        },
+        {
+          "label": "AI&DS",
+          "value": "AI&DS"
+        }
+      ],
+      "asArray": true
+    },
+    {
+      "name": "Minimum Attendance %",
+      "label": "Minimum Attendance %",
+      "type": "number",
+      "required": true,
+      "formField": "field-14",
+      "default": 75
+    },
+    {
+      "name": "Hold Back Pending Fees",
+      "label": "Hold Back Pending Fees",
+      "type": "select",
+      "required": true,
+      "formField": "field-15",
+      "options": [
+        {
+          "label": "Yes",
+          "value": "Yes"
+        },
+        {
+          "label": "No",
+          "value": "No"
+        }
+      ]
+    },
+    {
+      "name": "Rooms",
+      "label": "Rooms",
+      "type": "textarea",
+      "required": true,
+      "formField": "field-17",
+      "placeholder": "One room per line: Room name, capacity, invigilator email\nRoom 204, 30, invigilator1@college.edu\nRoom 205, 40, invigilator2@college.edu"
+    },
+    {
+      "name": "Seats Per Bench",
+      "label": "Seats Per Bench",
+      "type": "select",
+      "required": true,
+      "formField": "field-18",
+      "options": [
+        {
+          "label": "2",
+          "value": "2"
+        },
+        {
+          "label": "1",
+          "value": "1"
+        },
+        {
+          "label": "3",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "name": "Randomise Seating",
+      "label": "Randomise Seating",
+      "type": "select",
+      "required": true,
+      "formField": "field-19",
+      "options": [
+        {
+          "label": "Yes",
+          "value": "Yes"
+        },
+        {
+          "label": "No",
+          "value": "No"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "This form has 2 pages. The hub shows the later pages as steps, with the choices n8n builds for them."
+  ],
+  "source": {
+    "file": "workflows/exam-hall-ticket-seating.json",
+    "workflowName": "Exam Hall Ticket and Seating Manager",
+    "workflowId": "tFNYyEgXUWE6oGb9",
+    "active": true,
+    "triggerNode": "Exam Setup Page",
+    "productionPath": "/form/exam-hall-ticket",
+    "authentication": "none",
+    "analyzedAt": "2026-12-04T10:58:35.331Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Exam Setup Page",
+        "kind": "form",
+        "x": 0,
+        "y": 480,
+        "start": true
+      },
+      {
+        "name": "Config",
+        "kind": "set",
+        "x": 224,
+        "y": 480
+      },
+      {
+        "name": "Access Code Correct?",
+        "kind": "condition",
+        "x": 448,
+        "y": 480
+      },
+      {
+        "name": "Get Students",
+        "kind": "table",
+        "x": 672,
+        "y": 368
+      },
+      {
+        "name": "Get Attendance",
+        "kind": "table",
+        "x": 896,
+        "y": 368
+      },
+      {
+        "name": "Get Fees",
+        "kind": "table",
+        "x": 1120,
+        "y": 368
+      },
+      {
+        "name": "Plan Exam",
+        "kind": "code",
+        "x": 1344,
+        "y": 368
+      },
+      {
+        "name": "Plan Valid?",
+        "kind": "condition",
+        "x": 1568,
+        "y": 368
+      },
+      {
+        "name": "Confirm Page",
+        "kind": "form",
+        "x": 1792,
+        "y": 192
+      },
+      {
+        "name": "Confirmed?",
+        "kind": "condition",
+        "x": 2016,
+        "y": 192
+      },
+      {
+        "name": "Save Exam",
+        "kind": "table",
+        "x": 2240,
+        "y": 96
+      },
+      {
+        "name": "Build Records",
+        "kind": "code",
+        "x": 2464,
+        "y": 96
+      },
+      {
+        "name": "Save Tickets",
+        "kind": "table",
+        "x": 2688,
+        "y": 96
+      },
+      {
+        "name": "Prepare Emails",
+        "kind": "code",
+        "x": 2912,
+        "y": 96
+      },
+      {
+        "name": "Email Officer Summary",
+        "kind": "email",
+        "x": 3360,
+        "y": 0
+      },
+      {
+        "name": "Exam Saved",
+        "kind": "form",
+        "x": 3584,
+        "y": 0
+      },
+      {
+        "name": "Wait 2 Seconds",
+        "kind": "step",
+        "x": 3360,
+        "y": 192
+      },
+      {
+        "name": "Email Student",
+        "kind": "email",
+        "x": 3584,
+        "y": 272
+      },
+      {
+        "name": "Each Student",
+        "kind": "step",
+        "x": 3136,
+        "y": 96
+      },
+      {
+        "name": "Exam Cancelled",
+        "kind": "form",
+        "x": 2240,
+        "y": 288
+      },
+      {
+        "name": "Cannot Create Exam",
+        "kind": "form",
+        "x": 1792,
+        "y": 384
+      },
+      {
+        "name": "Access Denied",
+        "kind": "form",
+        "x": 672,
+        "y": 560
+      }
+    ],
+    "edges": [
+      {
+        "from": "Exam Setup Page",
+        "to": "Config"
+      },
+      {
+        "from": "Config",
+        "to": "Access Code Correct?"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Get Students",
+        "label": "yes"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Access Denied",
+        "label": "no"
+      },
+      {
+        "from": "Get Students",
+        "to": "Get Attendance"
+      },
+      {
+        "from": "Get Attendance",
+        "to": "Get Fees"
+      },
+      {
+        "from": "Get Fees",
+        "to": "Plan Exam"
+      },
+      {
+        "from": "Plan Exam",
+        "to": "Plan Valid?"
+      },
+      {
+        "from": "Plan Valid?",
+        "to": "Confirm Page",
+        "label": "yes"
+      },
+      {
+        "from": "Plan Valid?",
+        "to": "Cannot Create Exam",
+        "label": "no"
+      },
+      {
+        "from": "Confirm Page",
+        "to": "Confirmed?"
+      },
+      {
+        "from": "Confirmed?",
+        "to": "Save Exam",
+        "label": "yes"
+      },
+      {
+        "from": "Confirmed?",
+        "to": "Exam Cancelled",
+        "label": "no"
+      },
+      {
+        "from": "Save Exam",
+        "to": "Build Records"
+      },
+      {
+        "from": "Build Records",
+        "to": "Save Tickets"
+      },
+      {
+        "from": "Save Tickets",
+        "to": "Prepare Emails"
+      },
+      {
+        "from": "Prepare Emails",
+        "to": "Each Student"
+      },
+      {
+        "from": "Email Officer Summary",
+        "to": "Exam Saved"
+      },
+      {
+        "from": "Wait 2 Seconds",
+        "to": "Email Student"
+      },
+      {
+        "from": "Email Student",
+        "to": "Each Student"
+      },
+      {
+        "from": "Each Student",
+        "to": "Email Officer Summary"
+      },
+      {
+        "from": "Each Student",
+        "to": "Wait 2 Seconds"
+      }
+    ]
+  },
+  "form": {
+    "path": "exam-hall-ticket",
+    "submittedText": "",
+    "buttonLabel": null,
+    "multiStep": true
+  },
+  "icon": "clipboard",
+  "domain": "Education"
+}

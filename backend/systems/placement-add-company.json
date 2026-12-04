@@ -1,0 +1,503 @@
+{
+  "id": "placement-add-company",
+  "name": "Add Placement Drive",
+  "description": "Fill in the drive details. You will see the list of eligible students and confirm before any email is sent.",
+  "group": "Placement 1 - Add Company Drive",
+  "accent": "#0f8b8d",
+  "order": 13,
+  "envPrefix": "N8N_PLACEMENT_ADD_COMPANY",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Access Denied, Deadline Not Valid, Confirm Page, No Eligible Students, Drive Cancelled, Drive Saved."
+  },
+  "inputs": [
+    {
+      "name": "Access Code",
+      "label": "Access Code",
+      "type": "text",
+      "required": true,
+      "formField": "field-1"
+    },
+    {
+      "name": "Company Name",
+      "label": "Company Name",
+      "type": "select",
+      "required": true,
+      "formField": "field-3",
+      "options": [
+        {
+          "label": "TCS",
+          "value": "TCS"
+        },
+        {
+          "label": "Cognizant (CTS)",
+          "value": "Cognizant (CTS)"
+        },
+        {
+          "label": "Zoho",
+          "value": "Zoho"
+        },
+        {
+          "label": "Accenture",
+          "value": "Accenture"
+        },
+        {
+          "label": "Infosys",
+          "value": "Infosys"
+        },
+        {
+          "label": "Wipro",
+          "value": "Wipro"
+        },
+        {
+          "label": "HCL",
+          "value": "HCL"
+        },
+        {
+          "label": "Capgemini",
+          "value": "Capgemini"
+        },
+        {
+          "label": "Tech Mahindra",
+          "value": "Tech Mahindra"
+        },
+        {
+          "label": "IBM",
+          "value": "IBM"
+        },
+        {
+          "label": "Deloitte",
+          "value": "Deloitte"
+        },
+        {
+          "label": "Freshworks",
+          "value": "Freshworks"
+        }
+      ]
+    },
+    {
+      "name": "Role",
+      "label": "Role",
+      "type": "select",
+      "required": true,
+      "formField": "field-4",
+      "options": [
+        {
+          "label": "Software Developer",
+          "value": "Software Developer"
+        },
+        {
+          "label": "Software Engineer",
+          "value": "Software Engineer"
+        },
+        {
+          "label": "Associate Software Engineer",
+          "value": "Associate Software Engineer"
+        },
+        {
+          "label": "Assistant System Engineer",
+          "value": "Assistant System Engineer"
+        },
+        {
+          "label": "Systems Engineer",
+          "value": "Systems Engineer"
+        },
+        {
+          "label": "Programmer Analyst Trainee",
+          "value": "Programmer Analyst Trainee"
+        },
+        {
+          "label": "Project Engineer",
+          "value": "Project Engineer"
+        },
+        {
+          "label": "Graduate Engineer Trainee",
+          "value": "Graduate Engineer Trainee"
+        },
+        {
+          "label": "Data Analyst",
+          "value": "Data Analyst"
+        },
+        {
+          "label": "Test Engineer",
+          "value": "Test Engineer"
+        },
+        {
+          "label": "Support Engineer",
+          "value": "Support Engineer"
+        }
+      ]
+    },
+    {
+      "name": "CTC in LPA",
+      "label": "CTC in LPA",
+      "type": "number",
+      "required": true,
+      "formField": "field-5",
+      "placeholder": "e.g. 6"
+    },
+    {
+      "name": "Batch",
+      "label": "Batch",
+      "type": "select",
+      "required": true,
+      "formField": "field-6",
+      "options": [
+        {
+          "label": "2025",
+          "value": "2025"
+        },
+        {
+          "label": "2026",
+          "value": "2026"
+        },
+        {
+          "label": "2027",
+          "value": "2027"
+        },
+        {
+          "label": "2028",
+          "value": "2028"
+        }
+      ]
+    },
+    {
+      "name": "Drive Date",
+      "label": "Drive Date",
+      "type": "date",
+      "required": true,
+      "formField": "field-7"
+    },
+    {
+      "name": "Min CGPA",
+      "label": "Min CGPA",
+      "type": "number",
+      "required": true,
+      "formField": "field-9",
+      "placeholder": "e.g. 6.5"
+    },
+    {
+      "name": "Max Backlogs",
+      "label": "Max Backlogs",
+      "type": "number",
+      "required": true,
+      "formField": "field-10",
+      "default": 0
+    },
+    {
+      "name": "Min 10th %",
+      "label": "Min 10th %",
+      "type": "number",
+      "required": false,
+      "formField": "field-11",
+      "default": 0
+    },
+    {
+      "name": "Min 12th %",
+      "label": "Min 12th %",
+      "type": "number",
+      "required": false,
+      "formField": "field-12",
+      "default": 0
+    },
+    {
+      "name": "Allowed Departments",
+      "label": "Allowed Departments",
+      "type": "multiselect",
+      "required": true,
+      "formField": "field-13",
+      "options": [
+        {
+          "label": "ALL",
+          "value": "ALL"
+        },
+        {
+          "label": "CSE",
+          "value": "CSE"
+        },
+        {
+          "label": "IT",
+          "value": "IT"
+        },
+        {
+          "label": "ECE",
+          "value": "ECE"
+        },
+        {
+          "label": "EEE",
+          "value": "EEE"
+        },
+        {
+          "label": "MECH",
+          "value": "MECH"
+        },
+        {
+          "label": "CIVIL",
+          "value": "CIVIL"
+        },
+        {
+          "label": "AI&DS",
+          "value": "AI&DS"
+        }
+      ],
+      "asArray": true
+    },
+    {
+      "name": "Deadline Date",
+      "label": "Deadline Date",
+      "type": "date",
+      "required": true,
+      "formField": "field-15"
+    },
+    {
+      "name": "Deadline Time",
+      "label": "Deadline Time",
+      "type": "text",
+      "required": false,
+      "formField": "field-16",
+      "placeholder": "HH:MM 24-hour",
+      "default": "23:59"
+    }
+  ],
+  "notes": [
+    "This form has 2 pages. The hub shows the later pages as steps, with the choices n8n builds for them."
+  ],
+  "source": {
+    "file": "workflows/placement-add-company-drive.json",
+    "workflowName": "Placement 1 - Add Company Drive",
+    "workflowId": "K3JudNEog7NKF36G",
+    "active": true,
+    "triggerNode": "Add Company Page",
+    "productionPath": "/form/placement-add-company",
+    "authentication": "none",
+    "analyzedAt": "2026-12-04T10:58:35.346Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Add Company Page",
+        "kind": "form",
+        "x": 0,
+        "y": 576,
+        "start": true
+      },
+      {
+        "name": "Config",
+        "kind": "set",
+        "x": 224,
+        "y": 576
+      },
+      {
+        "name": "Access Code Correct?",
+        "kind": "condition",
+        "x": 448,
+        "y": 576
+      },
+      {
+        "name": "Prepare Company",
+        "kind": "code",
+        "x": 672,
+        "y": 464
+      },
+      {
+        "name": "Deadline In Future?",
+        "kind": "condition",
+        "x": 896,
+        "y": 464
+      },
+      {
+        "name": "Get Students",
+        "kind": "table",
+        "x": 1120,
+        "y": 288
+      },
+      {
+        "name": "Find Eligible Students",
+        "kind": "code",
+        "x": 1344,
+        "y": 288
+      },
+      {
+        "name": "Any Eligible?",
+        "kind": "condition",
+        "x": 1568,
+        "y": 288
+      },
+      {
+        "name": "Confirm Page",
+        "kind": "form",
+        "x": 1792,
+        "y": 192
+      },
+      {
+        "name": "Confirmed?",
+        "kind": "condition",
+        "x": 2016,
+        "y": 192
+      },
+      {
+        "name": "Save Company",
+        "kind": "table",
+        "x": 2240,
+        "y": 96
+      },
+      {
+        "name": "Split Eligible",
+        "kind": "code",
+        "x": 2464,
+        "y": 96
+      },
+      {
+        "name": "Drive Saved",
+        "kind": "form",
+        "x": 2912,
+        "y": 0
+      },
+      {
+        "name": "Wait 2 Seconds",
+        "kind": "step",
+        "x": 2912,
+        "y": 192
+      },
+      {
+        "name": "Email Drive",
+        "kind": "email",
+        "x": 3136,
+        "y": 272
+      },
+      {
+        "name": "Each Student",
+        "kind": "step",
+        "x": 2688,
+        "y": 96
+      },
+      {
+        "name": "Drive Cancelled",
+        "kind": "form",
+        "x": 2240,
+        "y": 288
+      },
+      {
+        "name": "No Eligible Students",
+        "kind": "form",
+        "x": 1792,
+        "y": 384
+      },
+      {
+        "name": "Deadline Not Valid",
+        "kind": "form",
+        "x": 1120,
+        "y": 480
+      },
+      {
+        "name": "Access Denied",
+        "kind": "form",
+        "x": 672,
+        "y": 656
+      }
+    ],
+    "edges": [
+      {
+        "from": "Add Company Page",
+        "to": "Config"
+      },
+      {
+        "from": "Config",
+        "to": "Access Code Correct?"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Prepare Company",
+        "label": "yes"
+      },
+      {
+        "from": "Access Code Correct?",
+        "to": "Access Denied",
+        "label": "no"
+      },
+      {
+        "from": "Prepare Company",
+        "to": "Deadline In Future?"
+      },
+      {
+        "from": "Deadline In Future?",
+        "to": "Get Students",
+        "label": "yes"
+      },
+      {
+        "from": "Deadline In Future?",
+        "to": "Deadline Not Valid",
+        "label": "no"
+      },
+      {
+        "from": "Get Students",
+        "to": "Find Eligible Students"
+      },
+      {
+        "from": "Find Eligible Students",
+        "to": "Any Eligible?"
+      },
+      {
+        "from": "Any Eligible?",
+        "to": "Confirm Page",
+        "label": "yes"
+      },
+      {
+        "from": "Any Eligible?",
+        "to": "No Eligible Students",
+        "label": "no"
+      },
+      {
+        "from": "Confirm Page",
+        "to": "Confirmed?"
+      },
+      {
+        "from": "Confirmed?",
+        "to": "Save Company",
+        "label": "yes"
+      },
+      {
+        "from": "Confirmed?",
+        "to": "Drive Cancelled",
+        "label": "no"
+      },
+      {
+        "from": "Save Company",
+        "to": "Split Eligible"
+      },
+      {
+        "from": "Split Eligible",
+        "to": "Each Student"
+      },
+      {
+        "from": "Wait 2 Seconds",
+        "to": "Email Drive"
+      },
+      {
+        "from": "Email Drive",
+        "to": "Each Student"
+      },
+      {
+        "from": "Each Student",
+        "to": "Drive Saved"
+      },
+      {
+        "from": "Each Student",
+        "to": "Wait 2 Seconds"
+      }
+    ]
+  },
+  "form": {
+    "path": "placement-add-company",
+    "submittedText": "",
+    "buttonLabel": null,
+    "multiStep": true
+  },
+  "icon": "badge",
+  "domain": "Education"
+}

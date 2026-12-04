@@ -1,0 +1,1045 @@
+{
+  "name": "Placement 1 - Add Company Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Add Placement Drive",
+        "formDescription": "Fill in the drive details. You will see the list of eligible students and confirm before any email is sent.",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "elementName": "sec_access",
+              "html": "<h4>Authorisation</h4>"
+            },
+            {
+              "fieldLabel": "Access Code",
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_drive",
+              "html": "<h4>Drive details</h4>"
+            },
+            {
+              "fieldLabel": "Company Name",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "TCS"
+                  },
+                  {
+                    "option": "Cognizant (CTS)"
+                  },
+                  {
+                    "option": "Zoho"
+                  },
+                  {
+                    "option": "Accenture"
+                  },
+                  {
+                    "option": "Infosys"
+                  },
+                  {
+                    "option": "Wipro"
+                  },
+                  {
+                    "option": "HCL"
+                  },
+                  {
+                    "option": "Capgemini"
+                  },
+                  {
+                    "option": "Tech Mahindra"
+                  },
+                  {
+                    "option": "IBM"
+                  },
+                  {
+                    "option": "Deloitte"
+                  },
+                  {
+                    "option": "Freshworks"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Role",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Software Developer"
+                  },
+                  {
+                    "option": "Software Engineer"
+                  },
+                  {
+                    "option": "Associate Software Engineer"
+                  },
+                  {
+                    "option": "Assistant System Engineer"
+                  },
+                  {
+                    "option": "Systems Engineer"
+                  },
+                  {
+                    "option": "Programmer Analyst Trainee"
+                  },
+                  {
+                    "option": "Project Engineer"
+                  },
+                  {
+                    "option": "Graduate Engineer Trainee"
+                  },
+                  {
+                    "option": "Data Analyst"
+                  },
+                  {
+                    "option": "Test Engineer"
+                  },
+                  {
+                    "option": "Support Engineer"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "CTC in LPA",
+              "fieldType": "number",
+              "placeholder": "e.g. 6",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Batch",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "2025"
+                  },
+                  {
+                    "option": "2026"
+                  },
+                  {
+                    "option": "2027"
+                  },
+                  {
+                    "option": "2028"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Drive Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_eligibility",
+              "html": "<h4>Eligibility criteria</h4>"
+            },
+            {
+              "fieldLabel": "Min CGPA",
+              "fieldType": "number",
+              "placeholder": "e.g. 6.5",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Max Backlogs",
+              "fieldType": "number",
+              "defaultValue": "0",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Min 10th %",
+              "fieldType": "number",
+              "defaultValue": "0"
+            },
+            {
+              "fieldLabel": "Min 12th %",
+              "fieldType": "number",
+              "defaultValue": "0"
+            },
+            {
+              "fieldLabel": "Allowed Departments",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "ALL"
+                  },
+                  {
+                    "option": "CSE"
+                  },
+                  {
+                    "option": "IT"
+                  },
+                  {
+                    "option": "ECE"
+                  },
+                  {
+                    "option": "EEE"
+                  },
+                  {
+                    "option": "MECH"
+                  },
+                  {
+                    "option": "CIVIL"
+                  },
+                  {
+                    "option": "AI&DS"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "sec_deadline",
+              "html": "<h4>Application deadline</h4>"
+            },
+            {
+              "fieldLabel": "Deadline Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Deadline Time",
+              "placeholder": "HH:MM 24-hour",
+              "defaultValue": "23:59"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "path": "placement-add-company",
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 760px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 760px; box-sizing: border-box; border-radius: 16px; box-shadow: 0 8px 28px rgba(20,30,60,0.12); }\nh1, h2 { color: #0b3d91; font-weight: 700; }\nh4 { margin: 24px 0 8px; padding: 9px 12px; background: #eef2f9; border-left: 4px solid #1a73e8; border-radius: 6px; color: #1f2a44; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; text-align: left; }\nlabel { font-weight: 600; color: #1f2a44; }\ninput:not([type=checkbox]), select, textarea { border-radius: 10px; border: 1px solid #cfd6e4; padding: 10px 12px; }\ninput:focus, select:focus, textarea:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.15); outline: none; }\ninput[type=checkbox] { accent-color: #1a73e8; width: 18px; height: 18px; }\nbutton[type=submit] { background: #1a73e8; border: none; color: #ffffff; border-radius: 10px; font-weight: 700; padding: 12px 24px; }\nbutton[type=submit]:hover { background: #0b57d0; }"
+        }
+      },
+      "id": "79bdf8f4-48bd-4c17-b0ff-dafd77e3e3c0",
+      "name": "Add Company Page",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        576
+      ],
+      "webhookId": "e19f6251-da14-4062-9482-692ad0e231b5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-access-code",
+              "name": "access_code",
+              "value": "KAVIN2711",
+              "type": "string"
+            },
+            {
+              "id": "cfg-apply-url",
+              "name": "apply_form_url",
+              "value": "https://adhi27.app.n8n.cloud/form/placement-apply",
+              "type": "string"
+            },
+            {
+              "id": "cfg-dream-ctc",
+              "name": "dream_ctc",
+              "value": 8,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "db8ff3b5-6518-4c9e-a60d-04fe13c57111",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json[\"Access Code\"] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "={{ $json.access_code }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f5618e58-2f79-41de-a04c-0a090a904440",
+      "name": "Access Code Correct?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.first().json;\nconst clean = function (v) { return (v === undefined || v === null) ? '' : String(v).trim(); };\nconst num = function (v, d) {\n  if (v === undefined || v === null || String(v).trim() === '') return d;\n  const n = Number(v);\n  return isNaN(n) ? d : n;\n};\nconst toText = function (v) {\n  if (Array.isArray(v)) return v.map(function (x) { return clean(x); }).filter(function (x) { return x !== ''; }).join(', ');\n  const s = clean(v);\n  if (s.charAt(0) === '[') {\n    try {\n      const a = JSON.parse(s);\n      if (Array.isArray(a)) return a.map(function (x) { return clean(x); }).join(', ');\n    } catch (e) {}\n  }\n  return s;\n};\nlet depts = toText(f['Allowed Departments']);\nconst hasAll = depts.split(',').some(function (d) { return d.trim().toUpperCase() === 'ALL'; });\nif (hasAll) depts = 'ALL';\nconst date = clean(f['Deadline Date']);\nlet time = clean(f['Deadline Time']);\nif (time === '') time = '23:59';\nconst parts = time.split(':');\nlet hh = parseInt(parts[0], 10);\nlet mm = parseInt(parts[1], 10);\nif (parts.length !== 2 || isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) { hh = 23; mm = 59; }\nconst pad = function (n) { return (n < 10 ? '0' : '') + n; };\nconst iso = date + 'T' + pad(hh) + ':' + pad(mm) + ':00+05:30';\nconst dl = new Date(iso);\nconst valid = !isNaN(dl.getTime()) && dl.getTime() > Date.now();\nconst months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];\nconst dp = date.split('-');\nlet readable = iso;\nif (dp.length === 3) {\n  readable = parseInt(dp[2], 10) + ' ' + months[parseInt(dp[1], 10) - 1] + ' ' + dp[0] + ', ' + pad(hh) + ':' + pad(mm) + ' IST';\n}\nconst dd = clean(f['Drive Date']).split('-');\nlet driveReadable = clean(f['Drive Date']);\nif (dd.length === 3) {\n  driveReadable = parseInt(dd[2], 10) + ' ' + months[parseInt(dd[1], 10) - 1] + ' ' + dd[0];\n}\nreturn [{ json: {\n  company_id: 'CO' + Date.now(),\n  name: clean(f['Company Name']),\n  role: clean(f['Role']),\n  ctc: num(f['CTC in LPA'], 0),\n  min_cgpa: num(f['Min CGPA'], 0),\n  max_backlogs: num(f['Max Backlogs'], 0),\n  min_10: num(f['Min 10th %'], 0),\n  min_12: num(f['Min 12th %'], 0),\n  allowed_depts: depts,\n  batch: clean(f['Batch']),\n  deadline: iso,\n  deadline_readable: readable,\n  drive_date: clean(f['Drive Date']),\n  drive_date_readable: driveReadable,\n  deadline_valid: valid\n} }];"
+      },
+      "id": "f2b1701f-35e9-4bbe-af21-7286d24d5b06",
+      "name": "Prepare Company",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.deadline_valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "344eaca6-6f46-46b6-8de7-a5989e6ad2de",
+      "name": "Deadline In Future?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "siV6d1vInlEYK0yz",
+          "cachedResultName": "students"
+        },
+        "returnAll": true
+      },
+      "id": "37d37b09-1eb3-4390-ba5d-01c214aa4b04",
+      "name": "Get Students",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        288
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const company = $('Prepare Company').first().json;\nconst cfg = $('Config').first().json;\nconst dream = Number(cfg.dream_ctc);\nconst str = function (v) { return (v === undefined || v === null) ? '' : String(v).trim(); };\nconst n = function (v) { return (v === undefined || v === null || String(v).trim() === '') ? NaN : Number(v); };\nconst rows = $input.all().map(function (i) { return i.json; });\nconst allowedRaw = str(company.allowed_depts);\nconst allowedAll = allowedRaw.toUpperCase() === 'ALL';\nconst allowedList = allowedRaw.split(',').map(function (d) { return d.trim().toLowerCase(); }).filter(function (d) { return d !== ''; });\nconst eligible = [];\nrows.forEach(function (s) {\n  const email = str(s.email);\n  const at = email.indexOf('@');\n  if (at < 1 || email.indexOf('.', at) < 0) return;\n  const cgpaOk = n(s.cgpa) >= Number(company.min_cgpa);\n  const backlogOk = n(s.backlogs) <= Number(company.max_backlogs);\n  const tenthOk = n(s.tenth_pct) >= Number(company.min_10);\n  const twelfthOk = n(s.twelfth_pct) >= Number(company.min_12);\n  const batchOk = str(s.batch) === str(company.batch);\n  const deptOk = allowedAll || allowedList.indexOf(str(s.dept).toLowerCase()) >= 0;\n  const isPlaced = str(s.placed).toLowerCase() === 'yes';\n  const placedOk = !isPlaced || Number(company.ctc) >= dream;\n  if (cgpaOk && backlogOk && tenthOk && twelfthOk && batchOk && deptOk && placedOk) {\n    eligible.push({ reg_no: str(s.reg_no), name: str(s.name), email: email, dept: str(s.dept) });\n  }\n});\nreturn [{ json: { eligible: eligible, eligible_count: eligible.length } }];"
+      },
+      "id": "83716288-78b5-4d56-924b-054ce278510b",
+      "name": "Find Eligible Students",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.eligible_count }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3f540581-7999-4dac-b6e2-62c41551fcda",
+      "name": "Any Eligible?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1568,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "elementName": "eligible_list",
+              "html": "{{ (function () { var e = function (v) { return String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }; var c = $('Prepare Company').first().json; var row = function (a, av, b, bv) { return '<tr><th>' + a + '</th><td>' + e(av) + '</td><th>' + b + '</th><td>' + e(bv) + '</td></tr>'; }; var rows = $json.eligible.map(function (s, i) { return '<tr><td>' + (i + 1) + '</td><td>' + e(s.reg_no) + '</td><td><strong>' + e(s.name) + '</strong></td><td>' + e(s.dept) + '</td><td>' + e(s.email) + '</td></tr>'; }).join(''); return '<h3>' + e(c.name) + ' - ' + e(c.role) + '</h3>' + '<p><strong>' + $json.eligible_count + ' students</strong> are eligible for this drive</p>' + '<h4>Drive details</h4><table>' + row('CTC', c.ctc + ' LPA', 'Batch', c.batch) + row('Drive date', c.drive_date_readable, 'Apply before', c.deadline_readable) + '<tr><th>Departments</th><td colspan=\"3\">' + e(c.allowed_depts) + '</td></tr></table>' + '<h4>Eligibility criteria</h4><table>' + row('Min CGPA', c.min_cgpa, 'Max backlogs', c.max_backlogs) + row('Min 10th %', c.min_10, 'Min 12th %', c.min_12) + '</table>' + '<h4>Eligible students</h4><table><tr><th>#</th><th>Reg No</th><th>Name</th><th>Dept</th><th>Email</th></tr>' + rows + '</table>'; })() }}"
+            },
+            {
+              "fieldLabel": "Send Notification",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Confirm Drive",
+          "formDescription": "={{ $json.eligible_count }} students are eligible for {{ $(\"Prepare Company\").first().json.name }} - {{ $(\"Prepare Company\").first().json.role }}. Check the list below, then choose Yes to save this drive and email them, or No to cancel.",
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 900px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 900px; box-sizing: border-box; border-radius: 16px; box-shadow: 0 8px 28px rgba(20,30,60,0.12); }\nh3, h4, p, table { text-align: left; }\nh3 { margin: 6px 0 8px; padding: 16px 18px; border-radius: 12px; color: #ffffff; background: linear-gradient(135deg, #1a73e8, #0b57d0); font-size: 20px; font-weight: 700; }\np { margin: 6px 2px 12px; color: #4b5563; font-size: 14px; }\nh4 { margin: 20px 0 8px; color: #1f2a44; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }\ntable { box-sizing: border-box; width: 100%; max-width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; border: 1px solid #d9dee7; border-radius: 12px; overflow: hidden; font-size: 13px; margin: 0 0 6px; background: #ffffff; }\nth { background: #eef2f9; color: #1f2a44; text-align: left; padding: 9px 10px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #e3e7ef; white-space: normal; }\ntd { padding: 9px 10px; font-size: 13px; border-bottom: 1px solid #eef0f5; color: #222222; overflow-wrap: anywhere; word-break: break-word; }\ntable:last-of-type th:first-child, table:last-of-type td:first-child { width: 34px; text-align: center; }\ntr:nth-child(even) td { background: #fafbfd; }\ntr:last-child th, tr:last-child td { border-bottom: none; }\nlabel { font-weight: 600; color: #1f2a44; }\nselect { border-radius: 10px; border: 1px solid #cfd6e4; }\nselect:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,0.15); outline: none; }\nbutton[type=submit] { background: #1a73e8; border: none; color: #ffffff; border-radius: 10px; font-weight: 700; padding: 12px 24px; }\nbutton[type=submit]:hover { background: #0b57d0; }"
+        }
+      },
+      "id": "5364438c-0849-4251-93a3-05d9dbb007bc",
+      "name": "Confirm Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1792,
+        192
+      ],
+      "webhookId": "c575e0f7-5bbd-4418-8148-d7c0630727d7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json[\"Send Notification\"] }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Yes"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8052a123-af3f-467f-aae3-78fbfe9c030e",
+      "name": "Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "bYAa2thx5fcA75Qm",
+          "cachedResultName": "companies"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company_id": "={{ $(\"Prepare Company\").first().json.company_id }}",
+            "name": "={{ $(\"Prepare Company\").first().json.name }}",
+            "role": "={{ $(\"Prepare Company\").first().json.role }}",
+            "ctc": "={{ $(\"Prepare Company\").first().json.ctc }}",
+            "min_cgpa": "={{ $(\"Prepare Company\").first().json.min_cgpa }}",
+            "max_backlogs": "={{ $(\"Prepare Company\").first().json.max_backlogs }}",
+            "min_10": "={{ $(\"Prepare Company\").first().json.min_10 }}",
+            "min_12": "={{ $(\"Prepare Company\").first().json.min_12 }}",
+            "allowed_depts": "={{ $(\"Prepare Company\").first().json.allowed_depts }}",
+            "batch": "={{ $(\"Prepare Company\").first().json.batch }}",
+            "deadline": "={{ $(\"Prepare Company\").first().json.deadline }}",
+            "drive_date": "={{ $(\"Prepare Company\").first().json.drive_date }}",
+            "status": "Open"
+          },
+          "schema": [
+            {
+              "id": "company_id",
+              "displayName": "company_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ctc",
+              "displayName": "ctc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "min_cgpa",
+              "displayName": "min_cgpa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "max_backlogs",
+              "displayName": "max_backlogs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "min_10",
+              "displayName": "min_10",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "min_12",
+              "displayName": "min_12",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "allowed_depts",
+              "displayName": "allowed_depts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "batch",
+              "displayName": "batch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "deadline",
+              "displayName": "deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drive_date",
+              "displayName": "drive_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e5d86c15-495f-41d4-9344-acc21d9d85f6",
+      "name": "Save Company",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        96
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const company = $('Prepare Company').first().json;\nconst cfg = $('Config').first().json;\nconst eligible = $('Find Eligible Students').first().json.eligible;\nconst esc = function (v) { return String(v === undefined || v === null ? '' : v).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;'); };\nconst subject = 'Placement Drive: ' + company.name + ' - ' + company.role + ' (apply before ' + company.deadline_readable + ')';\nconst criteria = '<ul>' +\n  '<li>Minimum CGPA: ' + esc(company.min_cgpa) + '</li>' +\n  '<li>Maximum backlogs: ' + esc(company.max_backlogs) + '</li>' +\n  '<li>Minimum 10th %: ' + esc(company.min_10) + '</li>' +\n  '<li>Minimum 12th %: ' + esc(company.min_12) + '</li>' +\n  '<li>Departments: ' + esc(company.allowed_depts) + '</li>' +\n  '<li>Batch: ' + esc(company.batch) + '</li>' +\n  '</ul>';\nreturn eligible.map(function (s) {\n  const link = cfg.apply_form_url + '?' + encodeURIComponent('Company ID') + '=' + encodeURIComponent(company.company_id) + '&' + encodeURIComponent('Register Number') + '=' + encodeURIComponent(s.reg_no) + '&' + encodeURIComponent('Registered Email') + '=' + encodeURIComponent(s.email);\n  const body = '<p>Dear ' + esc(s.name) + ',</p>' +\n    '<p>A new placement drive is open and you are eligible to apply.</p>' +\n    '<p><b>Company:</b> ' + esc(company.name) + '<br>' +\n    '<b>Role:</b> ' + esc(company.role) + '<br>' +\n    '<b>CTC:</b> ' + esc(company.ctc) + ' LPA<br>' +\n    '<b>Drive date:</b> ' + esc(company.drive_date_readable) + '<br>' +\n    '<b>Apply before:</b> <b>' + esc(company.deadline_readable) + '</b><br>' +\n    '<b>Company ID:</b> ' + esc(company.company_id) + '</p>' +\n    '<p><b>Eligibility criteria</b></p>' + criteria +\n    '<p>Click Apply Now to accept this offer. Your application goes directly to the company if you apply before the deadline.</p>' +\n    '<p><a href=\"' + esc(link) + '\" style=\"background:#1a73e8;color:#ffffff;padding:10px 18px;text-decoration:none;border-radius:4px;display:inline-block;\">Apply Now</a></p>' +\n    '<p>If the button does not work, open the apply form, then enter Company ID <b>' + esc(company.company_id) + '</b>, your Register Number and your registered email.</p>' +\n    '<p>Regards,<br>Placement Cell</p>';\n  return { json: { to: s.email, subject: subject, body: body, company_id: company.company_id, reg_no: s.reg_no } };\n});"
+      },
+      "id": "45541ac5-7be4-44c3-91d9-918483fa2118",
+      "name": "Split Eligible",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Drive saved",
+        "completionMessage": "=Drive saved. Company ID: {{ $(\"Prepare Company\").first().json.company_id }}. Notified {{ $(\"Find Eligible Students\").first().json.eligible_count }} students.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #1e8e3e; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #1e8e3e; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "bc3caf52-69f4-430f-ab3f-c27dddf32c98",
+      "name": "Drive Saved",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2912,
+        0
+      ],
+      "webhookId": "952d0ee3-90b0-40bd-bab4-f1564919f856"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "cb0eb24e-3abe-4c6d-b5f2-a62cb77db337",
+      "name": "Wait 2 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        2912,
+        192
+      ],
+      "webhookId": "580df723-0b5d-4f87-bac7-df7aec8c3912"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "54dbc3f7-56ad-43db-9238-decd7db42f8c",
+      "name": "Email Drive",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3136,
+        272
+      ],
+      "webhookId": "0f68d8ee-b471-49d6-9df2-b19adf3c16c3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WK2zcS9qpg6VHG4A",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8b34a48c-d1e2-40e9-982a-2299a9d7dbb7",
+      "name": "Each Student",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Cancelled. Nothing was saved or sent.",
+        "completionMessage": "No drive was created and no emails were sent.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #f29900; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #b06000; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "8b0a2ea7-2edb-491a-9c2b-f4f1b7c2e3bd",
+      "name": "Drive Cancelled",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2240,
+        288
+      ],
+      "webhookId": "2d3813d0-13ea-490f-85e4-44b46b22311f"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No students match these criteria. Nothing was saved.",
+        "completionMessage": "Change the criteria and submit the form again.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #f29900; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #b06000; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "8f2bb0c8-437d-4952-8d71-a26ebe43c91c",
+      "name": "No Eligible Students",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1792,
+        384
+      ],
+      "webhookId": "167fce5d-42a8-4573-bd88-d7c7e183e3de"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Deadline must be in the future.",
+        "completionMessage": "Please submit the form again with a deadline date and time that is in the future.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #d93025; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #d93025; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "4a809ab5-4344-48e4-a6eb-3b56bb854b14",
+      "name": "Deadline Not Valid",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        480
+      ],
+      "webhookId": "c52488ad-a006-4118-9ae3-7e4ff208a8b4"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Access denied.",
+        "completionMessage": "The access code is incorrect.",
+        "options": {
+          "customCss": "body { background: #eef1f7; }\n.container { width: 100%; max-width: 640px; border: none; box-shadow: none; background: transparent; border-radius: 0; }\n.card { width: 100%; max-width: 640px; box-sizing: border-box; border-radius: 16px; border-top: 6px solid #d93025; box-shadow: 0 8px 28px rgba(20,30,60,0.12); text-align: center; }\nh1, h2 { color: #d93025; font-weight: 700; }\np { color: #4b5563; font-size: 16px; line-height: 1.5; }"
+        }
+      },
+      "id": "aed78e80-fa78-4655-b55f-359cccee2246",
+      "name": "Access Denied",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        672,
+        656
+      ],
+      "webhookId": "b29b95ba-3d11-4296-8f73-7b6fab7c225b"
+    },
+    {
+      "parameters": {
+        "content": "## Before you use this\n1. Config node: set access_code and apply_form_url (production URL of the Placement 2 form)\n2. Gmail credential is attached to Email Drive; check it\n3. Publish the workflow, then open the production form URL",
+        "height": 528,
+        "width": 3072,
+        "color": 4
+      },
+      "id": "c2c0771a-63e0-4dce-880c-718b88dfc772",
+      "name": "Sticky Note 0f412011",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        192,
+        176
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Add Company Page": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Access Code Correct?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access Code Correct?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Access Denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Company": {
+      "main": [
+        [
+          {
+            "node": "Deadline In Future?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deadline In Future?": {
+      "main": [
+        [
+          {
+            "node": "Get Students",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Deadline Not Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Students": {
+      "main": [
+        [
+          {
+            "node": "Find Eligible Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Eligible Students": {
+      "main": [
+        [
+          {
+            "node": "Any Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Eligible?": {
+      "main": [
+        [
+          {
+            "node": "Confirm Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Eligible Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Page": {
+      "main": [
+        [
+          {
+            "node": "Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Save Company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Drive Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Company": {
+      "main": [
+        [
+          {
+            "node": "Split Eligible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Eligible": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 2 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Email Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Drive": {
+      "main": [
+        [
+          {
+            "node": "Each Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Student": {
+      "main": [
+        [
+          {
+            "node": "Drive Saved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 2 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "017728a4-0bd7-4810-a3cb-9e2f2ec84695",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "4b85212cf04a617aa4cd05e4ac4e2a29031f95a2b483036b3b667f1f39f504c1"
+  },
+  "nodeGroups": [],
+  "id": "K3JudNEog7NKF36G",
+  "tags": []
+}
