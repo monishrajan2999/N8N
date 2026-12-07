@@ -1,0 +1,563 @@
+{
+  "name": "Production Downtime Monitoring & Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "machine-downtime",
+        "options": {}
+      },
+      "id": "8d14c60d-0ec1-4c1f-841e-375fb297a94c",
+      "name": "Receive Downtime Record",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        -16
+      ],
+      "webhookId": "cabb6334-a7ca-46e3-b5a9-3645a2869a93"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "machine_id",
+              "value": "={{ $json['Machine ID'] }}",
+              "type": "string"
+            },
+            {
+              "id": "n2",
+              "name": "machine_name",
+              "value": "={{ $json['Production Line'] }}",
+              "type": "string"
+            },
+            {
+              "id": "n3",
+              "name": "production_line",
+              "value": "={{ $json['Status'].toLowerCase().trim() }}\n",
+              "type": "string"
+            },
+            {
+              "id": "n4",
+              "name": "status",
+              "value": "={{ String($json.status || $json.body?.status || '').toLowerCase().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "n5",
+              "name": "downtime_start",
+              "value": "={{ $json['Downtime Start'] }}",
+              "type": "string"
+            },
+            {
+              "id": "n6",
+              "name": "downtime_reason",
+              "value": "={{ $json['Downtime Reason'] }}",
+              "type": "string"
+            },
+            {
+              "id": "n7",
+              "name": "allowed_downtime_minutes",
+              "value": "={{ Number($json['Allowed Downtime Minutes']) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c8f73679-f0a2-4142-80a0-5fc0e023383c",
+      "name": "Normalize Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "1e6481c5-b0da-4e7c-a09f-3806497dd4d6",
+      "name": "Every 15 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "WuPFJsP7mrLj7yW5",
+          "cachedResultName": "machine_downtime"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "stopped"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "e5391c14-2ff0-4b71-a94e-b9cfc1bc2bae",
+      "name": "Get Stopped Machines",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "downtime_minutes",
+              "value": "={{ Math.floor(($now.toMillis() - new Date($json.downtime_start).getTime()) / 60000) }}",
+              "type": "number"
+            },
+            {
+              "id": "c2",
+              "name": "downtime_start_local",
+              "value": "={{ DateTime.fromMillis(new Date($json.downtime_start).getTime()).setZone($now.zoneName).toFormat('dd LLL yyyy, HH:mm') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "29be38f2-0322-4564-a7e4-4d6e47b77c25",
+      "name": "Calculate Downtime",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.downtime_minutes }}",
+              "rightValue": "={{ Number($json.allowed_downtime_minutes) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "f2",
+              "leftValue": "={{ $json.alert_sent === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bb8fe84d-34af-463b-bbfa-ef89c28faa96",
+      "name": "Exceeds Allowed Downtime?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "preethiramadoss28@gmail.com",
+        "subject": "=Downtime Alert: {{ $json.machine_name || $json.machine_id }} stopped for {{ $json.downtime_minutes }} min",
+        "message": "=<p>Hello Maintenance Team,</p><p>The following machine has exceeded its allowed downtime and needs attention:</p><ul><li><b>Machine:</b> {{ $json.machine_name }} ({{ $json.machine_id }})</li><li><b>Production line:</b> {{ $json.production_line }}</li><li><b>Status:</b> {{ $json.status }}</li><li><b>Stopped since:</b> {{ $json.downtime_start_local }}</li><li><b>Current downtime:</b> {{ $json.downtime_minutes }} minutes</li><li><b>Allowed downtime:</b> {{ $json.allowed_downtime_minutes }} minutes</li><li><b>Exceeded by:</b> {{ $json.downtime_minutes - Number($json.allowed_downtime_minutes) }} minutes</li><li><b>Reason:</b> {{ $json.downtime_reason }}</li></ul><p>Please investigate and restore the machine as soon as possible.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0167e136-8864-4fb4-b20b-88d0c503dd66",
+      "name": "Email Maintenance Team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        352
+      ],
+      "webhookId": "7a949cf0-657e-4317-8e5e-44511593272d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "WuPFJsP7mrLj7yW5",
+          "cachedResultName": "machine_downtime"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "machine_id",
+              "keyValue": "={{ $('Calculate Downtime').item.json.machine_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "alert_sent": true
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "alert_sent",
+              "displayName": "alert_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "728f7742-8db7-425c-84ab-953f78f398a9",
+      "name": "Mark Alert Sent",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Production Downtime Reporting Form",
+        "formDescription": "Please fill in the machine downtime details below.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Machine ID"
+            },
+            {
+              "fieldLabel": "Production Line"
+            },
+            {
+              "fieldLabel": "Status",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "running"
+                  },
+                  {
+                    "option": "Stopped"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Downtime Reason"
+            },
+            {
+              "fieldLabel": "Allowed Downtime Minutes",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Machine Name"
+            },
+            {
+              "fieldLabel": "Downtime Start",
+              "fieldType": "date"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        112,
+        128
+      ],
+      "id": "b636dcb9-9eca-4801-8354-ff01182f6163",
+      "name": "On form submission",
+      "webhookId": "548c0f4b-42e0-43de-87dd-a9634eb5eff0"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "JhtPQe8AfoxxeUhy",
+          "mode": "list",
+          "cachedResultName": "downtime_log",
+          "cachedResultUrl": "/projects/hZvUDygp6R3oT5oP/datatables/JhtPQe8AfoxxeUhy"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "machine_id": "={{ $json.machine_id }}",
+            "machine_name": "= {{ $json.machine_name }}",
+            "production_line": "= {{ $json.production_line }}",
+            "status": "= {{ $json.status }}",
+            "downtime_reason": "= {{ $json.downtime_reason }}",
+            "allowed_downtime_minutes": "= {{ $json.allowed_downtime_minutes }}",
+            "downtime_start": " {{ $json.downtime_start }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "machine_id",
+              "displayName": "machine_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "machine_name",
+              "displayName": "machine_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "production_line",
+              "displayName": "production_line",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "downtime_reason",
+              "displayName": "downtime_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "allowed_downtime_minutes",
+              "displayName": "allowed_downtime_minutes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "downtime_start",
+              "displayName": "downtime_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        128
+      ],
+      "id": "f5a44d51-4f3f-460b-9e0a-59f8107ce3eb",
+      "name": "Insert row"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Downtime Record": {
+      "main": [
+        []
+      ]
+    },
+    "Normalize Record": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Get Stopped Machines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Stopped Machines": {
+      "main": [
+        [
+          {
+            "node": "Calculate Downtime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Downtime": {
+      "main": [
+        [
+          {
+            "node": "Exceeds Allowed Downtime?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exceeds Allowed Downtime?": {
+      "main": [
+        [
+          {
+            "node": "Email Maintenance Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Maintenance Team": {
+      "main": [
+        [
+          {
+            "node": "Mark Alert Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Normalize Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "946d0e61-de20-4496-b8db-5e9dcebdf369",
+  "meta": {
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [
+    {
+      "id": "7e6f2c65-412f-47cb-bb11-ebe9803db4c4",
+      "name": "Record machine downtime",
+      "nodeIds": [
+        "c8f73679-f0a2-4142-80a0-5fc0e023383c"
+      ],
+      "description": "Takes each incoming machine status report and keeps one up-to-date row per machine"
+    },
+    {
+      "id": "08d8a008-df0a-4add-a91d-dda25945fdfe",
+      "name": "Find overdue stoppages",
+      "nodeIds": [
+        "e5391c14-2ff0-4b71-a94e-b9cfc1bc2bae",
+        "29be38f2-0322-4564-a7e4-4d6e47b77c25",
+        "bb8fe84d-34af-463b-bbfa-ef89c28faa96"
+      ],
+      "description": "Checks stopped machines, works out how long each has been down, keeps those past their limit"
+    },
+    {
+      "id": "1c3a421b-77b9-4f34-9833-d65b05c24885",
+      "name": "Alert maintenance team",
+      "nodeIds": [
+        "0167e136-8864-4fb4-b20b-88d0c503dd66",
+        "728f7742-8db7-425c-84ab-953f78f398a9"
+      ],
+      "description": "Emails maintenance once per stoppage, then flags it so the same stop is not re-alerted"
+    }
+  ],
+  "id": "pCXB9SZlyfLp7apa",
+  "tags": []
+}
