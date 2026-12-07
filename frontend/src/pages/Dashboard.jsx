@@ -141,7 +141,7 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <header className="hero">
+      <header className="hero wsp-head">
         <div className="hero-text">
           {open && (
             <Link to={`/workflows?domain=${encodeURIComponent(active)}`} className="back-link">
@@ -173,14 +173,14 @@ export default function Dashboard() {
         </div>
       )}
 
-      <section className="stat-cards" aria-label={`${active} summary`}>
+      <section className="stat-cards wsp-strip" aria-label={`${active} summary`}>
         <StatCard icon="layers" label="Total workflows" value={systems ? total : '–'} />
         <StatCard icon="pulse" label="Active workflows" value={systems ? ready : '–'} note={systems && total - ready > 0 ? `${total - ready} need setup` : null} tone="teal" />
         <StatCard icon="check" label="Successful executions" value={stats ? sum('completed') : '–'} note="Since server start" tone="ok" />
         <StatCard icon="x" label="Failed executions" value={stats ? sum('failed') : '–'} note="Since server start" tone="err" />
       </section>
 
-      <div className="domain-tabs" role="tablist" aria-label="Domain">
+      <div className="domain-tabs wsp-seg" role="tablist" aria-label="Domain">
         {DOMAINS.map((d) => (
           <button key={d} role="tab" data-domain={d} aria-selected={d === active} className={`domain-tab ${d === active ? 'on' : ''}`} onClick={() => pickDomain(d)}>
             {d}

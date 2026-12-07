@@ -61,6 +61,7 @@ export const api = {
   systems: () => request('/api/systems').then((d) => d.systems),
   stats: () => request('/api/stats').then((d) => ({ ...d.today, n8nUrl: d.n8nUrl })),
   system: (id) => request(`/api/systems/${encodeURIComponent(id)}`).then((d) => d.system),
+  executions: () => request('/api/executions').then((d) => d.executions),
   execution: (id, signal) => request(`/api/executions/${encodeURIComponent(id)}`, { signal }).then((d) => d.execution),
 
   /** Starts a run in async mode; returns the pending execution record. */

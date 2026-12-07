@@ -7,62 +7,88 @@ import { currentTheme, saveTheme } from '../theme.js';
 import { formatAgo } from '../format.js';
 import { loadHistory, subscribeHistory } from '../history.js';
 
-const DOMAIN_ICONS = { Healthcare: 'form', Education: 'book', Manufacturing: 'factory' };
+const DOMAIN_ICONS = { Healthcare: 'pulse', Education: 'book', Manufacturing: 'factory' };
 
-function Sidebar({ appName, open, collapsed, onNavigate }) {
+const DOMAIN_TINT = { Healthcare: 'hc', Education: 'ed', Manufacturing: 'mf' };
+
+/** Slim navigation rail: icons by default, labels on hover/focus or when pinned open. */
+function Sidebar({ appName, user, open, pinned, onNavigate }) {
   const { systems } = useSystems();
   const { pathname, search } = useLocation();
   const onWorkflows = pathname === '/workflows' || pathname.startsWith('/systems/');
   const current = pathname.startsWith('/systems/')
     ? systems?.find((x) => x.id === pathname.split('/')[2])?.domain
     : new URLSearchParams(search).get('domain');
-  const activeDomain = current || DOMAINS[0];
-  return (
-    <aside className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`} aria-label="Main navigation">
-      <Link to="/" className="sidebar-brand" onClick={onNavigate}>
-        <Logo size={30} />
-        <span>
-          <strong>{appName}</strong>
-          <small>Workflow forms</small>
+  const activeDomain = DOMAINS.includes(current) ? current : null;
+  const counts = systems ? bySystemDomain(systems) : null;
+
+  const item = (to, icon, label, { end, active, count } = {}) => {
+    const cls = ({ isActive }) => `rail-item ${(active ?? isActive) ? 'on' : ''}`;
+    return (
+      <NavLink key={label} to={to} end={end} className={cls} onClick={onNavigate} title={label} aria-label={label}>
+        <span className="rail-ico">
+          <Icon name={icon} size={19} />
         </span>
-      </Link>
+        <span className="rail-label">{label}</span>
+        {count != null && <span className="rail-count">{count}</span>}
+      </NavLink>
+    );
+  };
 
-      <nav className="sidebar-nav">
-        <NavLink to="/" end className="nav-item" onClick={onNavigate} title="Home">
-          <Icon name="overview" />
-          <span className="nav-label">Home</span>
-        </NavLink>
-        <NavLink to="/dashboard" className="nav-item" onClick={onNavigate} title="Dashboard">
-          <Icon name="chart" />
-          <span className="nav-label">Dashboard</span>
-        </NavLink>
+  return (
+    <aside className={`rail ${open ? 'open' : ''} ${pinned ? 'pinned' : ''}`} aria-label="Main navigation">
+      <div className="rail-inner">
+        <Link to="/" className="rail-brand" onClick={onNavigate} title={appName}>
+          <Logo size={34} />
+          <span className="rail-label">
+            <b>{appName}</b>
+            <small>Automation workspace</small>
+          </span>
+        </Link>
 
-        <div className="nav-group">
-          <p className="nav-group-title">Domains</p>
-          {DOMAINS.map((domain) => (
-            <Link
-              key={domain}
-              to={`/workflows?domain=${domain}`}
-              className={`nav-item ${onWorkflows && activeDomain === domain ? 'active' : ''}`}
+        <nav className="rail-group" aria-label="Workspace">
+          <p className="rail-title">Workspace</p>
+          {item('/', 'overview', 'Overview', { end: true })}
+          {item('/dashboard', 'chart', 'Dashboard')}
+          {item('/workflows', 'workflow', 'Workflows', { active: onWorkflows && !activeDomain, count: systems ? systems.length : null })}
+          {item('/history', 'history', 'Execution history')}
+        </nav>
+
+        <nav className="rail-group rail-domains" aria-label="Domains">
+          <p className="rail-title">Domains</p>
+          {DOMAINS.map((d) => (
+            <NavLink
+              key={d}
+              to={`/workflows?domain=${d}`}
+              className={() => `rail-item rail-dom rail-${DOMAIN_TINT[d]} ${onWorkflows && activeDomain === d ? 'on' : ''}`}
               onClick={onNavigate}
-              title={domain}
+              title={d}
+              aria-label={d}
             >
-              <Icon name={DOMAIN_ICONS[domain] ?? 'form'} />
-              <span className="nav-label">{domain}</span>
-              <span className="nav-count">{systems ? bySystemDomain(systems)[domain].length : ''}</span>
-            </Link>
+              <span className="rail-ico">
+                <Icon name={DOMAIN_ICONS[d] ?? 'form'} size={18} />
+              </span>
+              <span className="rail-label">{d}</span>
+              <span className="rail-count">{counts ? counts[d].length : ''}</span>
+            </NavLink>
           ))}
+        </nav>
+
+        <div className="rail-bottom">
+          {item('/settings', 'settings', 'Settings')}
+          {user && (
+            <Link to="/settings" className="rail-user" onClick={onNavigate} title={user}>
+              <span className="avatar" aria-hidden="true">
+                {user.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="rail-label">
+                <b>{user}</b>
+                <small>Administrator</small>
+              </span>
+            </Link>
+          )}
         </div>
-      </nav>
-
-      <div className="sidebar-bottom">
-        <NavLink to="/settings" className="nav-item" onClick={onNavigate} title="Settings">
-          <Icon name="settings" />
-          <span className="nav-label">Settings</span>
-        </NavLink>
       </div>
-
-      <p className="sidebar-foot">Runs go to your n8n workflows. Nothing is stored here permanently.</p>
     </aside>
   );
 }
@@ -160,7 +186,7 @@ function PageTitle() {
   const { pathname } = useLocation();
   const { systems } = useSystems();
   if (pathname.startsWith('/systems/')) return <Breadcrumbs />;
-  const titles = { '/': 'Home', '/dashboard': 'Dashboard', '/settings': 'Settings', '/workflows': 'Workflows' };
+  const titles = { '/': 'Overview', '/dashboard': 'Dashboard', '/settings': 'Settings', '/workflows': 'Workflows', '/history': 'Execution history' };
   return <h2 className="page-title">{titles[pathname] ?? 'Workflow Hub'}</h2>;
 }
 
@@ -171,7 +197,7 @@ function Breadcrumbs() {
   const sys = id ? systems?.find((s) => s.id === id) : null;
   return (
     <nav className="crumbs" aria-label="Breadcrumb">
-      <Link to="/">Home</Link>
+      <Link to="/">Overview</Link>
       {pathname === '/settings' && (
         <>
           <Icon name="chevron" size={14} />
@@ -198,7 +224,7 @@ function Breadcrumbs() {
 
 export default function Shell({ appName, user, authEnabled, onLogout, children }) {
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('workflow-hub.sidebar') === 'collapsed');
+  const [pinned, setPinned] = useState(() => localStorage.getItem('workflow-hub.rail') === 'pinned');
   const [theme, setTheme] = useState(currentTheme);
   const { pathname } = useLocation();
   const domain = useActiveDomain();
@@ -206,9 +232,9 @@ export default function Shell({ appName, user, authEnabled, onLogout, children }
   useEffect(() => setOpen(false), [pathname]);
 
   const toggleSidebar = () => {
-    const next = !collapsed;
-    localStorage.setItem('workflow-hub.sidebar', next ? 'collapsed' : 'open');
-    setCollapsed(next);
+    const next = !pinned;
+    localStorage.setItem('workflow-hub.rail', next ? 'pinned' : 'slim');
+    setPinned(next);
   };
 
   const toggleTheme = () => {
@@ -218,8 +244,8 @@ export default function Shell({ appName, user, authEnabled, onLogout, children }
   };
 
   return (
-    <div className={`shell ${collapsed ? 'is-collapsed' : ''}`} data-domain={domain}>
-      <Sidebar appName={appName} open={open} collapsed={collapsed} onNavigate={() => setOpen(false)} />
+    <div className={`shell ws ${pinned ? 'is-pinned' : ''}`} data-domain={domain}>
+      <Sidebar appName={appName} user={user} open={open} pinned={pinned} onNavigate={() => setOpen(false)} />
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
 
       <div className="shell-main">
@@ -227,7 +253,7 @@ export default function Shell({ appName, user, authEnabled, onLogout, children }
           <button className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open navigation">
             <Icon name="menu" size={20} />
           </button>
-          <button className="icon-btn collapse-btn" onClick={toggleSidebar} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+          <button className="icon-btn collapse-btn" onClick={toggleSidebar} aria-label={pinned ? 'Collapse navigation' : 'Pin navigation open'} aria-pressed={pinned} title={pinned ? 'Collapse navigation' : 'Pin navigation open'}>
             <Icon name="menu" size={20} />
           </button>
           <PageTitle />
@@ -239,7 +265,9 @@ export default function Shell({ appName, user, authEnabled, onLogout, children }
             {authEnabled && user && <ProfileMenu user={user} onLogout={onLogout} />}
           </div>
         </header>
-        <main className="content">{children}</main>
+        <main className="content" key={pathname}>
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -60,3 +60,28 @@ export function Petals() {
     </svg>
   );
 }
+
+export const TRUST = ['Built on n8n', 'Runs on your own n8n server', 'Sign-in protected', 'No run data stored permanently'];
+
+export const FAQ = [
+  {
+    q: 'Do I need to know n8n?',
+    a: 'No. Each workflow is a simple form. Fill it in and the hub runs the n8n workflow for you.',
+  },
+  {
+    q: 'Where does my data go?',
+    a: 'Straight to your own n8n workflows. The hub keeps run results in memory only, and they are cleared when the server restarts.',
+  },
+  {
+    q: 'Which domains are available?',
+    a: 'Healthcare, Education and Manufacturing. Each has its own set of ready-to-run workflows.',
+  },
+  {
+    q: 'Can we add our own workflows?',
+    a: 'Yes. Import an n8n workflow and it appears in the right domain with its own form.',
+  },
+  {
+    q: 'How do I see if a run worked?',
+    a: 'Every run shows its status live. The dashboard counts successful and failed runs for the day.',
+  },
+];

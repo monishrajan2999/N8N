@@ -5,6 +5,7 @@ import Shell from './components/Shell.jsx';
 import { useToast } from './components/Toasts.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Home from './pages/Home.jsx';
+import History from './pages/History.jsx';
 import Stats from './pages/Stats.jsx';
 import Settings from './pages/Settings.jsx';
 import SystemPage from './pages/SystemPage.jsx';
@@ -91,6 +92,7 @@ export default function App() {
           <Route path="/" element={<Home user={session.profile?.displayName || session.user} />} />
           <Route path="/settings" element={<Settings session={session} onProfileChange={refresh} onLogout={logout} />} />
           <Route path="/dashboard" element={<Stats />} />
+          <Route path="/history" element={<History />} />
           <Route path="/workflows" element={<Dashboard />} />
           <Route path="/systems/:id" element={<SystemPage />} />
           <Route path="*" element={<NotFound />} />

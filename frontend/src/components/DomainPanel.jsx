@@ -32,7 +32,7 @@ export default function DomainPanel({ d, index, chips, footer }) {
   const ref = useInView(0.3);
   const tags = chips ?? d.items.map((label) => ({ label }));
   return (
-    <article ref={ref} className={index % 2 ? 'dpanel flip' : 'dpanel'}>
+    <article ref={ref} id={`domain-${d.name.toLowerCase()}`} data-domain={d.name} className={index % 2 ? 'dpanel flip' : 'dpanel'}>
       <div className="dpanel-art">
         <span className="dpanel-num">{String(index + 1).padStart(2, '0')}</span>
         <DomainArt domain={d.name} />
