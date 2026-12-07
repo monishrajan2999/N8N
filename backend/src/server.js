@@ -234,6 +234,7 @@ export function createApp({ config, systems, logger = console }) {
     const sys = findSystem(req.params.id);
     if (!sys) return res.status(404).json({ error: 'Unknown system.' });
 
+    if (sys.trigger === 'schedule') return res.status(400).json({ error: 'This workflow runs automatically on a schedule and cannot be started here.' });
     const runtime = runtimeFor(sys);
     if (!runtime.ready) return res.status(409).json({ error: 'This system is not ready to run.', issues: runtime.issues });
 

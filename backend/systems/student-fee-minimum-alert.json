@@ -2,7 +2,7 @@
   "id": "student-fee-minimum-alert",
   "name": "Fee minimum payment alert",
   "description": "Upload the fee CSV. Students below the minimum payment are listed and emailed to staff for approval before any student is contacted.",
-  "group": "Education Dept",
+  "group": "Student Fee Minimum Payment Alert",
   "accent": "#b45309",
   "order": 20,
   "envPrefix": "N8N_STUDENT_FEE_MINIMUM_ALERT",
@@ -446,5 +446,6 @@
     "submittedText": "",
     "buttonLabel": null,
     "multiStep": true
-  }
+  },
+  "domain": "Education"
 }

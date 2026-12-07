@@ -1,0 +1,30 @@
+{
+  "id": "corrective-action-follow-up",
+  "name": "Corrective Action Follow-Up",
+  "description": "Runs every day at 9 AM and emails the owner of each overdue corrective action.",
+  "group": "Corrective Action Follow-Up",
+  "domain": "Manufacturing",
+  "icon": "clock",
+  "accent": "#d97706",
+  "order": 20,
+  "envPrefix": "N8N_CORRECTIVE_ACTION_FOLLOW_UP",
+  "trigger": "schedule",
+  "schedule": "Every day at 9:00 AM",
+  "inputs": [],
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "unknown",
+    "description": "Runs on its own. Nothing to submit."
+  },
+  "about": {
+    "summary": "Every morning it looks for open corrective actions whose due date has passed and sends a reminder email to the owner of each one.",
+    "steps": [
+      "At 9:00 AM each day the workflow starts by itself.",
+      "It reads the corrective_actions table and keeps the rows with status Open.",
+      "It keeps only the actions whose due date is in the past.",
+      "It emails each owner the action, defect, description and due date, and asks them to mark it closed."
+    ]
+  }
+}

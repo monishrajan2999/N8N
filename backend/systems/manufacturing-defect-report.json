@@ -1,0 +1,194 @@
+{
+  "id": "manufacturing-defect-report",
+  "name": "Manufacturing Defect Report",
+  "description": "Log a defect found on the production line.",
+  "group": "Manufacturing Defect Intake & Severity Alert",
+  "accent": "#d97706",
+  "order": 12,
+  "envPrefix": "N8N_MANUFACTURING_DEFECT_REPORT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms with: \"Thanks, the defect has been recorded.\""
+  },
+  "inputs": [
+    {
+      "name": "product_id",
+      "label": "Product ID",
+      "type": "text",
+      "required": true,
+      "formField": "field-0",
+      "placeholder": "e.g. PRD-1001"
+    },
+    {
+      "name": "batch_number",
+      "label": "Batch Number",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "e.g. B-2026-045"
+    },
+    {
+      "name": "defect_type",
+      "label": "Defect Type",
+      "type": "select",
+      "required": true,
+      "formField": "field-2",
+      "options": [
+        {
+          "label": "Crack",
+          "value": "Crack"
+        },
+        {
+          "label": "Electrical Fault",
+          "value": "Electrical Fault"
+        },
+        {
+          "label": "Contamination",
+          "value": "Contamination"
+        },
+        {
+          "label": "Dent",
+          "value": "Dent"
+        },
+        {
+          "label": "Scratch",
+          "value": "Scratch"
+        },
+        {
+          "label": "Misalignment",
+          "value": "Misalignment"
+        },
+        {
+          "label": "Discoloration",
+          "value": "Discoloration"
+        },
+        {
+          "label": "Other",
+          "value": "Other"
+        }
+      ]
+    },
+    {
+      "name": "quantity",
+      "label": "Quantity",
+      "type": "number",
+      "required": true,
+      "formField": "field-3",
+      "placeholder": "Number of defective units"
+    },
+    {
+      "name": "Severity",
+      "label": "Severity",
+      "type": "select",
+      "required": false,
+      "formField": "field-4",
+      "options": [
+        {
+          "label": "Low",
+          "value": "Low"
+        },
+        {
+          "label": "Medium",
+          "value": "Medium"
+        },
+        {
+          "label": "High",
+          "value": "High"
+        }
+      ]
+    },
+    {
+      "name": "Production Line",
+      "label": "Production Line",
+      "type": "text",
+      "required": false,
+      "formField": "field-5"
+    },
+    {
+      "name": "Description",
+      "label": "Description",
+      "type": "textarea",
+      "required": false,
+      "formField": "field-6"
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/manufacturing-defect-intake.json",
+    "workflowName": "Manufacturing Defect Intake & Severity Alert",
+    "workflowId": "dA3RJF8TcNBGxNcr",
+    "active": true,
+    "triggerNode": "Defect Report Form",
+    "productionPath": "/form/manufacturing-defect-report",
+    "authentication": "none",
+    "analyzedAt": "2026-12-07T12:07:29.104Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Defect Report Form",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Classify Severity",
+        "kind": "set",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Save Defect Record",
+        "kind": "table",
+        "x": 448,
+        "y": 0
+      },
+      {
+        "name": "Is High Severity?",
+        "kind": "condition",
+        "x": 672,
+        "y": 0
+      },
+      {
+        "name": "Send High Severity Alert",
+        "kind": "email",
+        "x": 896,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": "Defect Report Form",
+        "to": "Classify Severity"
+      },
+      {
+        "from": "Classify Severity",
+        "to": "Save Defect Record"
+      },
+      {
+        "from": "Save Defect Record",
+        "to": "Is High Severity?"
+      },
+      {
+        "from": "Is High Severity?",
+        "to": "Send High Severity Alert",
+        "label": "yes"
+      }
+    ]
+  },
+  "form": {
+    "path": "manufacturing-defect-report",
+    "submittedText": "Thanks, the defect has been recorded.",
+    "buttonLabel": null,
+    "multiStep": false
+  },
+  "domain": "Manufacturing",
+  "icon": "clipboard",
+  "baseUrlEnv": "N8N_DEFECT_BASE_URL"
+}

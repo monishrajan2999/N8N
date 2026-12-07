@@ -2,7 +2,7 @@
   "id": "education-answer-script-evaluator",
   "name": "Answer script evaluator",
   "description": "Upload a marking scheme CSV and a student answers CSV. Every student is marked automatically (keyword and option matching, no AI) and emailed their result.",
-  "group": "Education Dept",
+  "group": "Answer Script Evaluator",
   "accent": "#7c3aed",
   "order": 22,
   "envPrefix": "N8N_EDUCATION_ANSWER_SCRIPT_EVALUATOR",
@@ -411,5 +411,6 @@
     "submittedText": "",
     "buttonLabel": "Evaluate",
     "multiStep": true
-  }
+  },
+  "domain": "Education"
 }

@@ -1,0 +1,140 @@
+{
+  "id": "production-downtime-monitoring-receive-downtime-record",
+  "name": "Production Downtime Monitoring & Alert",
+  "description": "Runs the n8n workflow \"Production Downtime Monitoring & Alert\".",
+  "group": "Production Downtime Monitoring & Alert",
+  "accent": "#6366f1",
+  "order": 17,
+  "envPrefix": "N8N_PRODUCTION_DOWNTIME_MONITORING_RECEIVE_DOWNTIME_RECORD",
+  "needsAnalysis": false,
+  "trigger": "webhook",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Responds immediately when the webhook is called; the workflow result is not returned."
+  },
+  "inputs": [],
+  "notes": [
+    "This workflow responds as soon as it starts, so the hub can confirm the start but cannot show its result."
+  ],
+  "source": {
+    "file": "workflows/production-downtime-monitoring.json",
+    "workflowName": "Production Downtime Monitoring & Alert",
+    "workflowId": "pCXB9SZlyfLp7apa",
+    "active": true,
+    "triggerNode": "Receive Downtime Record",
+    "productionPath": "/webhook/machine-downtime",
+    "authentication": "none",
+    "analyzedAt": "2026-12-07T12:07:29.125Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Receive Downtime Record",
+        "kind": "webhook",
+        "x": -80,
+        "y": -16,
+        "start": true
+      },
+      {
+        "name": "Normalize Record",
+        "kind": "set",
+        "x": 336,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Every 15 Minutes",
+        "kind": "schedule",
+        "x": -64,
+        "y": 272,
+        "other": true
+      },
+      {
+        "name": "Get Stopped Machines",
+        "kind": "table",
+        "x": 272,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Calculate Downtime",
+        "kind": "set",
+        "x": 496,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Exceeds Allowed Downtime?",
+        "kind": "condition",
+        "x": 720,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Maintenance Team",
+        "kind": "email",
+        "x": 800,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Mark Alert Sent",
+        "kind": "table",
+        "x": 1024,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "On form submission",
+        "kind": "form",
+        "x": 112,
+        "y": 128,
+        "other": true
+      },
+      {
+        "name": "Insert row",
+        "kind": "table",
+        "x": 528,
+        "y": 128,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Normalize Record",
+        "to": "Insert row"
+      },
+      {
+        "from": "Every 15 Minutes",
+        "to": "Get Stopped Machines"
+      },
+      {
+        "from": "Get Stopped Machines",
+        "to": "Calculate Downtime"
+      },
+      {
+        "from": "Calculate Downtime",
+        "to": "Exceeds Allowed Downtime?"
+      },
+      {
+        "from": "Exceeds Allowed Downtime?",
+        "to": "Email Maintenance Team",
+        "label": "yes"
+      },
+      {
+        "from": "Email Maintenance Team",
+        "to": "Mark Alert Sent"
+      },
+      {
+        "from": "On form submission",
+        "to": "Normalize Record"
+      }
+    ]
+  },
+  "domain": "Manufacturing",
+  "hidden": true,
+  "icon": "alert"
+}

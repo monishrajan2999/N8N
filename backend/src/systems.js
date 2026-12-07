@@ -21,12 +21,13 @@ export function defaultEnvPrefix(id) {
   return `N8N_${id.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
 }
 
-const DOMAINS = ['Healthcare', 'Education'];
+const DOMAINS = ['Healthcare', 'Education', 'Manufacturing'];
 
 /** Domain from the definition, else guessed from the workflow name. */
 function pickDomain(raw) {
   const named = DOMAINS.find((d) => d.toLowerCase() === String(raw.domain || '').toLowerCase());
   if (named) return named;
+  if (/manufactur|production|inventory|defect/i.test(`${raw.group || ''} ${raw.name || ''}`)) return 'Manufacturing';
   return /educat|student|school/i.test(`${raw.group || ''} ${raw.name || ''}`) ? 'Education' : 'Healthcare';
 }
 
@@ -151,6 +152,7 @@ export function normalizeSystem(raw, file) {
     envPrefix: typeof raw.envPrefix === 'string' && /^[A-Z][A-Z0-9_]*$/.test(raw.envPrefix) ? raw.envPrefix : defaultEnvPrefix(id),
     needsAnalysis: raw.needsAnalysis === true,
     trigger: String(raw.trigger || 'webhook'),
+    schedule: typeof raw.schedule === 'string' ? raw.schedule.slice(0, 120) : null,
     request: {
       method,
       staticBody: staticBody || {},
@@ -194,6 +196,9 @@ export function loadSystems(dir) {
 
 /** Reads the secret, server-only settings for one system from the environment. */
 export function resolveRuntime(sys, env) {
+  // A scheduled workflow runs by itself inside n8n. The hub only describes it.
+  if (sys.trigger === 'schedule') return { url: '', auth: { type: 'none' }, timeoutMs: null, issues: [], ready: true };
+
   const p = sys.envPrefix;
   const get = (k) => (env[`${p}_${k}`] ?? '').trim();
   const issues = [];
@@ -270,6 +275,7 @@ export function publicSystem(sys, runtime) {
     submitLabel: sys.form?.buttonLabel ?? null,
     accent: sys.accent,
     trigger: sys.trigger,
+    schedule: sys.schedule,
     inputs: sys.inputs.filter((i) => i.type !== 'hidden'),
     response: sys.response,
     notes: sys.notes,

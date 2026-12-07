@@ -1,51 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { HeroArt } from '../components/DomainArt.jsx';
 import Icon from '../components/Icon.jsx';
 import { StatusBadge } from '../components/Status.jsx';
 import { formatAgo, formatDuration, formatTime } from '../format.js';
-import { clearHistory, loadHistory, subscribeHistory } from '../history.js';
-import { DOMAINS, bySystemDomain, useSystems } from '../systemsContext.jsx';
-
-const POLL_MS = 15_000;
+import { clearHistory } from '../history.js';
+import { useHistory, useStats } from '../liveData.js';
+import { DOMAINS, bySystemDomain, groupSystems, useSystems } from '../systemsContext.jsx';
 
 const SORTS = [
-  { id: 'name', label: 'Name (A–Z)' },
-  { id: 'recent', label: 'Recently run' },
-  { id: 'runs', label: 'Most executions' },
-  { id: 'status', label: 'Status' },
+  { id: 'asc', label: 'Name (A–Z)' },
+  { id: 'desc', label: 'Name (Z–A)' },
 ];
 
-const STATUS_RANK = { running: 0, failed: 1, success: 2, active: 3, draft: 4 };
-
-function useHistory() {
-  const [history, setHistory] = useState(loadHistory);
-  useEffect(() => subscribeHistory(() => setHistory(loadHistory())), []);
-  return history;
-}
-
-/** Live counters from the server (polled). Failing quietly keeps the cards usable. */
-function useStats() {
-  const [stats, setStats] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api
-        .stats()
-        .then((d) => alive && setStats(d))
-        .catch(() => {});
-    load();
-    const t = setInterval(load, POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, []);
-  return stats;
-}
+const STATUS_RANK = { running: 0, failed: 1, success: 2, active: 3, scheduled: 4, draft: 5 };
 
 /** One status per workflow: Draft, Running, Failed, Success (latest run) or Active (never run). */
 function workflowStatus(system, stat) {
+  if (system.trigger === 'schedule') return { key: 'scheduled', label: 'Scheduled' };
   if (!system.ready) return { key: 'draft', label: 'Draft' };
   if (stat?.active > 0) return { key: 'running', label: 'Running' };
   if (stat?.lastStatus === 'failed') return { key: 'failed', label: 'Failed' };
@@ -77,38 +49,46 @@ function StatCard({ icon, label, value, note, tone }) {
   );
 }
 
-function WorkflowCard({ system, stat, status }) {
-  const runs = (stat?.completed ?? 0) + (stat?.failed ?? 0);
+/** One workflow card: icon, title, short description, counts, status and an arrow. */
+function WfCard({ index, to, icon, title, desc, meta, status }) {
   return (
-    <Link to={`/systems/${system.id}`} className="wf-card">
+    <Link to={to} className="wf-card">
       <div className="wf-card-top">
-        <span className="wf-icon">
-          <Icon name={system.icon} size={20} />
-        </span>
+        <span className="wf-num">{String(index + 1).padStart(2, '0')}</span>
         <StatusChip status={status} />
       </div>
-      <h3>{system.name}</h3>
-      <p className="wf-desc">{system.about?.summary || system.description || 'No description.'}</p>
-      <span className="wf-category">{system.group || system.domain}</span>
-      <dl className="wf-meta">
-        <div>
-          <dt>Last run</dt>
-          <dd>{formatAgo(stat?.lastAt)}</dd>
-        </div>
-        <div>
-          <dt>Executions</dt>
-          <dd>{runs}</dd>
-        </div>
-        <div>
-          <dt>Fields</dt>
-          <dd>{system.inputs.length}</dd>
-        </div>
-      </dl>
-      <span className="wf-action">
-        View workflow <Icon name="arrowRight" size={14} />
-      </span>
+      <h3>
+        <span className="wf-icon">
+          <Icon name={icon} size={18} />
+        </span>
+        {title}
+      </h3>
+      <p className="wf-desc">{desc}</p>
+      <div className="wf-card-foot">
+        <span className="wf-meta-line">{meta}</span>
+        <Icon name="arrowRight" size={16} className="wf-card-arrow" />
+      </div>
     </Link>
   );
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** One card per n8n workflow. Several forms open a list of them; a single form opens directly. */
+function GroupCard({ row, domain, index }) {
+  const { name, systems, status, runs } = row;
+  const first = systems[0];
+  const single = systems.length === 1;
+  const to = single ? `/systems/${first.id}` : `/workflows?domain=${encodeURIComponent(domain)}&group=${encodeURIComponent(name)}`;
+  const desc = single ? first.about?.summary || first.description || 'No description.' : systems.map((x) => x.name).join(', ');
+  return <WfCard index={index} to={to} icon={first.icon} title={single ? first.name : name} desc={desc} meta={single && first.trigger === 'schedule' ? first.schedule || 'Runs automatically' : `${plural(systems.length, 'form')} · ${plural(runs, 'run')}`} status={status} />;
+}
+
+/** One card per form inside an opened workflow. */
+function FormCard({ system, stat, status, index }) {
+  const runs = (stat?.completed ?? 0) + (stat?.failed ?? 0);
+  const desc = system.about?.summary || system.description || 'No description.';
+  return <WfCard index={index} to={`/systems/${system.id}`} icon={system.icon} title={system.name} desc={desc} meta={system.trigger === 'schedule' ? system.schedule || 'Runs automatically' : `${plural(system.inputs.length, 'field')} · ${plural(runs, 'run')}`} status={status} />;
 }
 
 export default function Dashboard() {
@@ -117,8 +97,7 @@ export default function Dashboard() {
   const history = useHistory();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState(null);
-  const [sort, setSort] = useState('name');
+  const [sort, setSort] = useState('asc');
 
   const domains = bySystemDomain(systems);
   const requested = params.get('domain');
@@ -126,61 +105,66 @@ export default function Dashboard() {
   const inDomain = domains[active];
   const perSystem = stats?.systems ?? {};
 
-  const categories = useMemo(() => [...new Set(inDomain.map((s) => s.group).filter(Boolean))], [inDomain]);
-
-  // One workflow at a time: the picked one, else the first. A search looks across the whole domain.
-  const category = categories.includes(picked) ? picked : categories[0];
-  const q0 = query.trim();
-
-  const visible = useMemo(() => {
+  const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const rows = inDomain
-      .filter((s) => q || !category || s.group === category)
-      .filter((s) => !q || `${s.name} ${s.description ?? ''} ${s.about?.summary ?? ''} ${s.group ?? ''}`.toLowerCase().includes(q))
-      .map((s) => ({ system: s, stat: perSystem[s.id], status: workflowStatus(s, perSystem[s.id]) }));
-    const runs = (r) => (r.stat?.completed ?? 0) + (r.stat?.failed ?? 0);
-    const byName = (a, b) => a.system.name.localeCompare(b.system.name);
-    const order = {
-      name: byName,
-      recent: (a, b) => (Date.parse(b.stat?.lastAt) || 0) - (Date.parse(a.stat?.lastAt) || 0) || byName(a, b),
-      runs: (a, b) => runs(b) - runs(a) || byName(a, b),
-      status: (a, b) => STATUS_RANK[a.status.key] - STATUS_RANK[b.status.key] || byName(a, b),
-    };
-    return rows.sort(order[sort]);
-  }, [inDomain, category, query, sort, perSystem]);
+    const list = groupSystems(inDomain).map(([name, systemsIn]) => {
+      const statuses = systemsIn.map((x) => workflowStatus(x, perSystem[x.id]));
+      const stats = systemsIn.map((x) => perSystem[x.id]);
+      return {
+        name,
+        systems: systemsIn,
+        status: statuses.reduce((x, y) => (STATUS_RANK[y.key] < STATUS_RANK[x.key] ? y : x)),
+        runs: stats.reduce((n, t) => n + (t?.completed ?? 0) + (t?.failed ?? 0), 0),
+        lastAt: stats.reduce((m, t) => Math.max(m, Date.parse(t?.lastAt) || 0), 0),
+        text: `${name} ${systemsIn.map((x) => `${x.name} ${x.description ?? ''} ${x.about?.summary ?? ''}`).join(' ')}`.toLowerCase(),
+      };
+    });
+    const dir = sort === 'desc' ? -1 : 1;
+    return list.filter((r) => !q || r.text.includes(q)).sort((x, y) => dir * x.name.localeCompare(y.name));
+  }, [inDomain, query, sort, perSystem]);
 
-  const total = inDomain.length;
-  const ready = inDomain.filter((s) => s.ready).length;
+  const openName = params.get('group');
+  const open = openName ? groupSystems(inDomain).find(([name]) => name === openName) : null;
+  const openRows = (open?.[1] ?? []).map((x) => ({ system: x, stat: perSystem[x.id], status: workflowStatus(x, perSystem[x.id]) }));
+
+  const workflowCount = groupSystems(inDomain).length;
+  const total = workflowCount;
+  const ready = groupSystems(inDomain).filter(([, l]) => l.some((x) => x.ready)).length;
   const sum = (key) => inDomain.reduce((n, s) => n + (perSystem[s.id]?.[key] ?? 0), 0);
-  const filtering = q0 !== '';
+  const filtering = query.trim() !== '';
   const createUrl = stats?.n8nUrl ? `${stats.n8nUrl}/workflow/new` : null;
 
   const pickDomain = (d) => {
     setParams({ domain: d }, { replace: true });
-    setPicked(null);
   };
   const reset = () => setQuery('');
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="domain-flag">
+      <header className="hero">
+        <div className="hero-text">
+          {open && (
+            <Link to={`/workflows?domain=${encodeURIComponent(active)}`} className="back-link">
+              <Icon name="arrowLeft" size={14} /> All {active.toLowerCase()} workflows
+            </Link>
+          )}
+          <span className="domain-flag" key={active}>
             <span className="domain-flag-dot" aria-hidden="true" />
             {active} domain
           </span>
-          <h1>Workflows</h1>
-          <p className="muted">Choose a workflow, fill in its form and run it in n8n.</p>
+          <h1>{open ? open[0] : 'Workflows'}</h1>
+          <p className="muted">{open ? 'Pick a form to open it.' : 'Pick a workflow to open its form.'}</p>
+          {createUrl ? (
+            <a className="btn btn-primary hero-cta" href={createUrl} target="_blank" rel="noreferrer">
+              <Icon name="plus" size={16} /> Create workflow
+            </a>
+          ) : (
+            <button className="btn btn-primary hero-cta" disabled title="Set N8N_BASE_URL on the server to enable this">
+              <Icon name="plus" size={16} /> Create workflow
+            </button>
+          )}
         </div>
-        {createUrl ? (
-          <a className="btn btn-primary" href={createUrl} target="_blank" rel="noreferrer">
-            <Icon name="plus" size={16} /> Create workflow
-          </a>
-        ) : (
-          <button className="btn btn-primary" disabled title="Set N8N_BASE_URL on the server to enable this">
-            <Icon name="plus" size={16} /> Create workflow
-          </button>
-        )}
+        <HeroArt domain={active} />
       </header>
 
       {error && (
@@ -198,13 +182,14 @@ export default function Dashboard() {
 
       <div className="domain-tabs" role="tablist" aria-label="Domain">
         {DOMAINS.map((d) => (
-          <button key={d} role="tab" aria-selected={d === active} className={`domain-tab ${d === active ? 'on' : ''}`} onClick={() => pickDomain(d)}>
+          <button key={d} role="tab" data-domain={d} aria-selected={d === active} className={`domain-tab ${d === active ? 'on' : ''}`} onClick={() => pickDomain(d)}>
             {d}
-            <span className="count">{systems ? domains[d].length : '–'}</span>
+            <span className="count">{systems ? groupSystems(domains[d]).length : '–'}</span>
           </button>
         ))}
       </div>
 
+      {!open && (
       <div className="toolbar">
         <label className="search">
           <Icon name="search" size={16} />
@@ -222,23 +207,6 @@ export default function Dashboard() {
           </select>
         </label>
       </div>
-
-      {categories.length > 1 && (
-        <div className="filter-chips" role="group" aria-label="Workflow">
-          {categories.map((c) => (
-            <button
-              key={c}
-              className={`filter-chip ${!q0 && category === c ? 'on' : ''}`}
-              aria-pressed={!q0 && category === c}
-              onClick={() => {
-                setPicked(c);
-                setQuery('');
-              }}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
       )}
 
       {!systems && !error && (
@@ -249,7 +217,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {systems && visible.length === 0 && (
+      {systems && !open && rows.length === 0 && (
         <div className="panel empty-state">
           <h2>{filtering ? 'No workflows match' : `No ${active.toLowerCase()} workflows yet`}</h2>
           <p className="muted">
@@ -269,10 +237,18 @@ export default function Dashboard() {
         </div>
       )}
 
-      {visible.length > 0 && (
-        <div className="wf-grid">
-          {visible.map((r) => (
-            <WorkflowCard key={r.system.id} {...r} />
+      {systems && !open && rows.length > 0 && (
+        <div className="wf-grid" key={active}>
+          {rows.map((r, i) => (
+            <GroupCard key={r.name} index={i} row={r} domain={active} />
+          ))}
+        </div>
+      )}
+
+      {open && (
+        <div className="wf-grid" key={`${active}-${open[0]}`}>
+          {openRows.map((r, i) => (
+            <FormCard key={r.system.id} index={i} {...r} />
           ))}
         </div>
       )}

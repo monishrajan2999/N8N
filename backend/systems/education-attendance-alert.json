@@ -2,7 +2,7 @@
   "id": "education-attendance-alert",
   "name": "Attendance and performance alert",
   "description": "Upload the student CSV. Students below the attendance or marks minimum are rated Medium or High risk and their parents are emailed.",
-  "group": "Education Dept",
+  "group": "Attendance and Performance Alert",
   "accent": "#0369a1",
   "order": 21,
   "envPrefix": "N8N_EDUCATION_ATTENDANCE_ALERT",
@@ -396,5 +396,6 @@
     "submittedText": "",
     "buttonLabel": null,
     "multiStep": true
-  }
+  },
+  "domain": "Education"
 }

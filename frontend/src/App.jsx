@@ -8,7 +8,7 @@ import Home from './pages/Home.jsx';
 import Stats from './pages/Stats.jsx';
 import Settings from './pages/Settings.jsx';
 import SystemPage from './pages/SystemPage.jsx';
-import Login from './pages/Login.jsx';
+import Landing from './pages/Landing.jsx';
 import { SystemsProvider } from './systemsContext.jsx';
 
 function NotFound() {
@@ -75,7 +75,7 @@ export default function App() {
   }
 
   if (session.authEnabled && !session.authenticated) {
-    return <Login appName={session.app.name} onLoggedIn={refresh} />;
+    return <Landing appName={session.app.name} onLoggedIn={refresh} />;
   }
 
   const logout = async () => {
@@ -88,7 +88,7 @@ export default function App() {
     <SystemsProvider>
       <Shell appName={session.app.name} user={session.profile?.displayName || session.user} authEnabled={session.authEnabled} onLogout={logout}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Home user={session.profile?.displayName || session.user} />} />
           <Route path="/settings" element={<Settings session={session} onProfileChange={refresh} onLogout={logout} />} />
           <Route path="/dashboard" element={<Stats />} />
           <Route path="/workflows" element={<Dashboard />} />

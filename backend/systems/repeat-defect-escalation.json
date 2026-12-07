@@ -1,0 +1,31 @@
+{
+  "id": "repeat-defect-escalation",
+  "name": "Repeat Defect Escalation",
+  "description": "Runs every day at 7 PM and emails an escalation when the same defect keeps happening on one line.",
+  "group": "Repeat Defect Escalation",
+  "domain": "Manufacturing",
+  "icon": "alert",
+  "accent": "#d97706",
+  "order": 21,
+  "envPrefix": "N8N_REPEAT_DEFECT_ESCALATION",
+  "trigger": "schedule",
+  "schedule": "Every day at 7:00 PM",
+  "inputs": [],
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "unknown",
+    "description": "Runs on its own. Nothing to submit."
+  },
+  "about": {
+    "summary": "Every evening it counts logged defects by production line and defect type, and escalates any combination that appears 3 or more times.",
+    "steps": [
+      "At 7:00 PM each day the workflow starts by itself.",
+      "It reads every row of the defect_monitoring table.",
+      "It counts the defects for each production line and defect type.",
+      "It keeps the groups with 3 or more entries.",
+      "If there are any, it sends one escalation email listing them."
+    ]
+  }
+}

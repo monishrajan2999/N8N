@@ -1,0 +1,149 @@
+{
+  "id": "inventory-low-stock-alert",
+  "name": "Inventory Low Stock Alert",
+  "description": "Runs the n8n workflow \"Inventory Low Stock Alert\".",
+  "group": "Inventory Low Stock Alert",
+  "accent": "#d97706",
+  "order": 11,
+  "envPrefix": "N8N_INVENTORY_LOW_STOCK_ALERT",
+  "needsAnalysis": false,
+  "trigger": "webhook",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Responds immediately when the webhook is called; the workflow result is not returned."
+  },
+  "inputs": [
+    {
+      "name": "item_name",
+      "label": "Item name",
+      "type": "text",
+      "required": false
+    },
+    {
+      "name": "item_id",
+      "label": "Item id",
+      "type": "text",
+      "required": false
+    },
+    {
+      "name": "available_quantity",
+      "label": "Available quantity",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "minimum_stock_level",
+      "label": "Minimum stock level",
+      "type": "number",
+      "required": false
+    },
+    {
+      "name": "responsible_email",
+      "label": "Responsible email",
+      "type": "email",
+      "required": false
+    }
+  ],
+  "notes": [
+    "This workflow responds as soon as it starts, so the hub can confirm the start but cannot show its result."
+  ],
+  "source": {
+    "file": "workflows/inventory-low-stock-alert.json",
+    "workflowName": "Inventory Low Stock Alert",
+    "workflowId": "MPd4kT1FaDG7krOB",
+    "active": true,
+    "triggerNode": "Receive Inventory Data",
+    "productionPath": "/webhook/inventory-stock",
+    "authentication": "none",
+    "analyzedAt": "2026-12-07T12:07:29.100Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Receive Inventory Data",
+        "kind": "webhook",
+        "x": 0,
+        "y": 96,
+        "start": true
+      },
+      {
+        "name": "Normalize Item",
+        "kind": "set",
+        "x": 224,
+        "y": 96
+      },
+      {
+        "name": "Save Stock Level",
+        "kind": "table",
+        "x": 672,
+        "y": 192
+      },
+      {
+        "name": "Below Minimum Stock?",
+        "kind": "condition",
+        "x": 512,
+        "y": 304
+      },
+      {
+        "name": "Email Responsible Person",
+        "kind": "email",
+        "x": 672,
+        "y": 0
+      },
+      {
+        "name": "Daily Stock Check",
+        "kind": "schedule",
+        "x": -160,
+        "y": 336,
+        "other": true
+      },
+      {
+        "name": "Get All Inventory",
+        "kind": "table",
+        "x": 96,
+        "y": 336,
+        "other": true
+      },
+      {
+        "name": "If",
+        "kind": "condition",
+        "x": 304,
+        "y": 336,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Receive Inventory Data",
+        "to": "Normalize Item"
+      },
+      {
+        "from": "Normalize Item",
+        "to": "Save Stock Level"
+      },
+      {
+        "from": "Normalize Item",
+        "to": "Below Minimum Stock?"
+      },
+      {
+        "from": "Below Minimum Stock?",
+        "to": "Email Responsible Person",
+        "label": "yes"
+      },
+      {
+        "from": "Daily Stock Check",
+        "to": "Get All Inventory"
+      },
+      {
+        "from": "Get All Inventory",
+        "to": "Below Minimum Stock?"
+      }
+    ]
+  },
+  "domain": "Manufacturing",
+  "icon": "layers",
+  "baseUrlEnv": "N8N_DEFECT_BASE_URL"
+}

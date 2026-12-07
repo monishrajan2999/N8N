@@ -1,0 +1,202 @@
+{
+  "id": "production-downtime-report",
+  "name": "Production Downtime Reporting Form",
+  "description": "Please fill in the machine downtime details below.",
+  "group": "Production Downtime Monitoring & Alert",
+  "accent": "#d97706",
+  "order": 18,
+  "envPrefix": "N8N_PRODUCTION_DOWNTIME_REPORT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms the submission."
+  },
+  "inputs": [
+    {
+      "name": "Machine ID",
+      "label": "Machine ID",
+      "type": "text",
+      "required": false,
+      "formField": "field-0"
+    },
+    {
+      "name": "Production Line",
+      "label": "Production Line",
+      "type": "text",
+      "required": false,
+      "formField": "field-1"
+    },
+    {
+      "name": "Status",
+      "label": "Status",
+      "type": "select",
+      "required": false,
+      "formField": "field-2",
+      "options": [
+        {
+          "label": "running",
+          "value": "running"
+        },
+        {
+          "label": "Stopped",
+          "value": "Stopped"
+        }
+      ]
+    },
+    {
+      "name": "Downtime Reason",
+      "label": "Downtime Reason",
+      "type": "text",
+      "required": false,
+      "formField": "field-3"
+    },
+    {
+      "name": "Allowed Downtime Minutes",
+      "label": "Allowed Downtime Minutes",
+      "type": "number",
+      "required": false,
+      "formField": "field-4"
+    },
+    {
+      "name": "Machine Name",
+      "label": "Machine Name",
+      "type": "text",
+      "required": false,
+      "formField": "field-5"
+    },
+    {
+      "name": "Downtime Start",
+      "label": "Downtime Start",
+      "type": "date",
+      "required": false,
+      "formField": "field-6"
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/production-downtime-monitoring.json",
+    "workflowName": "Production Downtime Monitoring & Alert",
+    "workflowId": "pCXB9SZlyfLp7apa",
+    "active": true,
+    "triggerNode": "On form submission",
+    "productionPath": "/form/548c0f4b-42e0-43de-87dd-a9634eb5eff0",
+    "authentication": "none",
+    "analyzedAt": "2026-12-07T12:07:29.129Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Receive Downtime Record",
+        "kind": "webhook",
+        "x": -80,
+        "y": -16,
+        "other": true
+      },
+      {
+        "name": "Normalize Record",
+        "kind": "set",
+        "x": 336,
+        "y": 128
+      },
+      {
+        "name": "Every 15 Minutes",
+        "kind": "schedule",
+        "x": -64,
+        "y": 272,
+        "other": true
+      },
+      {
+        "name": "Get Stopped Machines",
+        "kind": "table",
+        "x": 272,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Calculate Downtime",
+        "kind": "set",
+        "x": 496,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Exceeds Allowed Downtime?",
+        "kind": "condition",
+        "x": 720,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Email Maintenance Team",
+        "kind": "email",
+        "x": 800,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "Mark Alert Sent",
+        "kind": "table",
+        "x": 1024,
+        "y": 352,
+        "other": true
+      },
+      {
+        "name": "On form submission",
+        "kind": "form",
+        "x": 112,
+        "y": 128,
+        "start": true
+      },
+      {
+        "name": "Insert row",
+        "kind": "table",
+        "x": 528,
+        "y": 128
+      }
+    ],
+    "edges": [
+      {
+        "from": "Normalize Record",
+        "to": "Insert row"
+      },
+      {
+        "from": "Every 15 Minutes",
+        "to": "Get Stopped Machines"
+      },
+      {
+        "from": "Get Stopped Machines",
+        "to": "Calculate Downtime"
+      },
+      {
+        "from": "Calculate Downtime",
+        "to": "Exceeds Allowed Downtime?"
+      },
+      {
+        "from": "Exceeds Allowed Downtime?",
+        "to": "Email Maintenance Team",
+        "label": "yes"
+      },
+      {
+        "from": "Email Maintenance Team",
+        "to": "Mark Alert Sent"
+      },
+      {
+        "from": "On form submission",
+        "to": "Normalize Record"
+      }
+    ]
+  },
+  "form": {
+    "path": "548c0f4b-42e0-43de-87dd-a9634eb5eff0",
+    "submittedText": "",
+    "buttonLabel": null,
+    "multiStep": false
+  },
+  "domain": "Manufacturing",
+  "icon": "alert",
+  "baseUrlEnv": "N8N_DEFECT_BASE_URL"
+}

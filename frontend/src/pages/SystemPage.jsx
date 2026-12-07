@@ -201,11 +201,12 @@ export default function SystemPage() {
     );
   }
 
+  const scheduled = system.trigger === 'schedule';
   const tabs = [
-    { id: 'run', label: 'Run', icon: 'play' },
+    { id: 'run', label: scheduled ? 'Overview' : 'Run', icon: scheduled ? 'clock' : 'play' },
     system.about && { id: 'about', label: 'How it works', icon: 'book' },
     system.diagram && { id: 'diagram', label: 'Workflow diagram', icon: 'diagram' },
-    { id: 'history', label: 'History', icon: 'history', count: history.length },
+    !scheduled && { id: 'history', label: 'History', icon: 'history', count: history.length },
   ].filter(Boolean);
 
   return (
@@ -235,7 +236,21 @@ export default function SystemPage() {
         ))}
       </div>
 
-      {tab === 'run' && (
+      {tab === 'run' && scheduled && (
+        <section className="panel scheduled-panel">
+          <span className="scheduled-icon">
+            <Icon name="clock" size={22} />
+          </span>
+          <div>
+            <h2>Runs automatically</h2>
+            <p className="muted">{system.schedule || 'On a schedule'} in n8n. There is nothing to fill in here.</p>
+            {system.about?.summary && <p>{system.about.summary}</p>}
+            <p className="muted small">See the “How it works” tab for the steps.</p>
+          </div>
+        </section>
+      )}
+
+      {tab === 'run' && !scheduled && (
         <>
           {notReady && (
             <div className="alert alert-warn">
