@@ -1,0 +1,797 @@
+{
+  "name": "Garbage Collection Complaint Management",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Report a Garbage Collection Problem",
+        "formDescription": "Tell us where garbage was not collected. The sanitation officer is notified and you will get an email when it is cleared.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your Name",
+              "fieldName": "citizen_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "fieldName": "phone",
+              "placeholder": "10-digit mobile number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "email",
+              "placeholder": "name@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Area or Street",
+              "fieldName": "area",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "House Number or Nearby Landmark",
+              "fieldName": "landmark",
+              "placeholder": "e.g. Near the temple, house 12",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Problem",
+              "fieldType": "dropdown",
+              "fieldName": "problem",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Garbage not collected"
+                  },
+                  {
+                    "option": "Bin overflowing"
+                  },
+                  {
+                    "option": "Waste dumped on the road"
+                  },
+                  {
+                    "option": "Collection vehicle did not come"
+                  },
+                  {
+                    "option": "Bin damaged"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "More Details (optional)",
+              "fieldType": "textarea",
+              "fieldName": "details"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Submit complaint",
+          "path": "garbage-complaint"
+        }
+      },
+      "id": "ffdb0d8e-86bd-420a-a7a1-a1447dc17de5",
+      "name": "Complaint Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "1e8ec704-66cb-4891-a9ef-bdd91c117eb2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.phone || '').replace(/\\D/g, '') }}",
+              "rightValue": "^\\d{10}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "50e449ac-6423-4b2b-a2f6-d598d736351c",
+      "name": "Valid Complaint?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1UakBhWd01oDMWlx",
+          "cachedResultName": "garbage_tickets"
+        },
+        "returnAll": true
+      },
+      "id": "1c9c5ee2-1605-42af-912c-b90ef6b75cb8",
+      "name": "Get All Tickets",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        -32
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Complaint Form').first().json;\nconst all = $input.all().map(function (i) { return i.json; }).filter(function (t) { return t.ticket_no; });\nconst maxSeq = all.reduce(function (m, t) { return Math.max(m, Number(t.ticket_seq) || 0); }, 0);\nconst seq = maxSeq + 1;\nconst chars = 'abcdefghijklmnopqrstuvwxyz0123456789';\nlet token = '';\nfor (let i = 0; i < 20; i++) token += chars.charAt(Math.floor(Math.random() * chars.length));\nconst now = $now.setZone('Asia/Kolkata');\nreturn [{ json: {\n  ticket_no: 'GC-' + String(seq).padStart(4, '0'),\n  ticket_seq: seq,\n  citizen_name: f.citizen_name,\n  phone: String(f.phone || '').replace(/\\D/g, ''),\n  email: String(f.email || '').trim().toLowerCase(),\n  area: f.area,\n  landmark: f.landmark,\n  problem: f.problem,\n  details: f.details || '',\n  status: 'Open',\n  token: token,\n  created_at: now.toISO(),\n  created_display: now.toFormat('dd LLL yyyy, hh:mm a')\n} }];"
+      },
+      "id": "2b204458-8c48-48bf-ba6e-7490c0c05ce6",
+      "name": "Create Ticket Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1UakBhWd01oDMWlx",
+          "cachedResultName": "garbage_tickets"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_no": "={{ $json.ticket_no }}",
+            "ticket_seq": "={{ $json.ticket_seq }}",
+            "citizen_name": "={{ $json.citizen_name }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email }}",
+            "area": "={{ $json.area }}",
+            "landmark": "={{ $json.landmark }}",
+            "problem": "={{ $json.problem }}",
+            "details": "={{ $json.details }}",
+            "status": "Open",
+            "token": "={{ $json.token }}",
+            "created_at": "={{ $json.created_at }}",
+            "resolved_at": ""
+          },
+          "schema": [
+            {
+              "id": "ticket_no",
+              "displayName": "ticket_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ticket_seq",
+              "displayName": "ticket_seq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "citizen_name",
+              "displayName": "citizen_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "area",
+              "displayName": "area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "landmark",
+              "displayName": "landmark",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "problem",
+              "displayName": "problem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolved_at",
+              "displayName": "resolved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "205190a4-929e-4725-9ca0-2bc16cf7895c",
+      "name": "Save Ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Complaint registered",
+        "completionMessage": "=Thank you {{ $('Create Ticket Data').first().json.citizen_name }}. Your complaint is registered as ticket {{ $('Create Ticket Data').first().json.ticket_no }}. The sanitation officer has been notified, and we will email you when it is cleared.",
+        "options": {}
+      },
+      "id": "457f9d9d-10ea-40b9-afca-f71d95e6ab59",
+      "name": "Show Complaint Received Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        -32
+      ],
+      "webhookId": "8ba2cee5-1da3-49f2-a348-ce202749b237"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Create Ticket Data').first().json.email }}",
+        "subject": "=Garbage complaint registered: {{ $('Create Ticket Data').first().json.ticket_no }}",
+        "message": "=<p>Dear {{ $('Create Ticket Data').first().json.citizen_name }},</p><p>Your garbage collection complaint has been registered and sent to the sanitation officer.</p><p><b>Ticket:</b> {{ $('Create Ticket Data').first().json.ticket_no }}<br><b>Location:</b> {{ $('Create Ticket Data').first().json.landmark }}, {{ $('Create Ticket Data').first().json.area }}<br><b>Problem:</b> {{ $('Create Ticket Data').first().json.problem }}</p><p>We will email you as soon as it is cleared.</p><p>Sanitation Section</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c7980dbc-aaba-40ad-90cc-204f908deebb",
+      "name": "Email Citizen: Complaint Registered",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -32
+      ],
+      "webhookId": "6f50bc57-69c6-4512-a875-9b7ef00df5a0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=New garbage complaint: {{ $('Create Ticket Data').first().json.ticket_no }} - {{ $('Create Ticket Data').first().json.area }}",
+        "message": "=<p>A new garbage collection complaint needs action.</p><table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse'><tr><td><b>Ticket</b></td><td>{{ $('Create Ticket Data').first().json.ticket_no }}</td></tr><tr><td><b>Area</b></td><td>{{ $('Create Ticket Data').first().json.area }}</td></tr><tr><td><b>House or landmark</b></td><td>{{ $('Create Ticket Data').first().json.landmark }}</td></tr><tr><td><b>Problem</b></td><td>{{ $('Create Ticket Data').first().json.problem }}</td></tr><tr><td><b>Details</b></td><td>{{ $('Create Ticket Data').first().json.details }}</td></tr><tr><td><b>Citizen</b></td><td>{{ $('Create Ticket Data').first().json.citizen_name }}, {{ $('Create Ticket Data').first().json.phone }}</td></tr><tr><td><b>Reported</b></td><td>{{ $('Create Ticket Data').first().json.created_display }}</td></tr></table><p>When the garbage has been cleared, click below. The ticket will be closed and the citizen will be told.</p><p><a href='https://hosdomain.app.n8n.cloud/webhook/garbage-resolve?ticket={{ $('Create Ticket Data').first().json.ticket_no }}&token={{ $('Create Ticket Data').first().json.token }}'>Mark as Resolved</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "31f939ba-389e-461a-8b2f-1642a60ab7c6",
+      "name": "Email Officer: New Complaint",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        -32
+      ],
+      "webhookId": "1f823a39-b082-4a44-9fb8-b6d2b27b2679",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "We could not accept this complaint",
+        "completionMessage": "Please enter a phone number with exactly 10 digits and submit the form again.",
+        "options": {}
+      },
+      "id": "509e2ded-3d5d-4e8d-a3bb-fe4659a4c6f9",
+      "name": "Show Invalid Phone Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        144
+      ],
+      "webhookId": "d208a361-6b4c-4ee0-8f72-9722cc692ba5"
+    },
+    {
+      "parameters": {
+        "path": "garbage-resolve",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true
+        }
+      },
+      "id": "dcd315e0-b218-4f85-ba3a-d9ea8c14936e",
+      "name": "Resolve Link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        496
+      ],
+      "webhookId": "b116b33f-75ee-4808-ac78-fd1f0b2b55c6"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1UakBhWd01oDMWlx",
+          "cachedResultName": "garbage_tickets"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticket_no",
+              "keyValue": "={{ $json.query.ticket }}"
+            },
+            {
+              "keyName": "token",
+              "keyValue": "={{ $json.query.token }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "8d2a4609-5d0c-4439-b8c3-16eefb3bd7f7",
+      "name": "Get Ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        496
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.ticket_no && $json.status === 'Open' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7399069b-f1e3-4d51-abd9-8afc56880799",
+      "name": "Ticket Still Open?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1UakBhWd01oDMWlx",
+          "cachedResultName": "garbage_tickets"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticket_no",
+              "keyValue": "={{ $('Resolve Link').first().json.query.ticket }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Closed",
+            "resolved_at": "={{ $now.setZone('Asia/Kolkata').toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolved_at",
+              "displayName": "resolved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "df5b3bb8-89e7-46ca-9603-d700ee235832",
+      "name": "Close Ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=Ticket {{ $('Get Ticket').first().json.ticket_no }} is resolved and closed. The citizen has been notified.",
+        "options": {}
+      },
+      "id": "39cfc17b-142e-4e27-ac37-665579a896c3",
+      "name": "Respond: Ticket Closed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get Ticket').first().json.email }}",
+        "subject": "=Garbage cleared: {{ $('Get Ticket').first().json.ticket_no }}",
+        "message": "=<p>Dear {{ $('Get Ticket').first().json.citizen_name }},</p><p>The garbage problem you reported has been cleared, and your ticket is now closed.</p><p><b>Ticket:</b> {{ $('Get Ticket').first().json.ticket_no }}<br><b>Location:</b> {{ $('Get Ticket').first().json.landmark }}, {{ $('Get Ticket').first().json.area }}</p><p>If the problem is still there, please submit a new complaint.</p><p>Thank you for helping us keep the area clean.</p><p>Sanitation Section</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "02aef58c-566f-40b0-a004-e1093d429f55",
+      "name": "Email Citizen: Resolved",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        416
+      ],
+      "webhookId": "7cd7c0da-0c12-489c-a5a2-68b407a18754",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=Ticket closed: {{ $('Get Ticket').first().json.ticket_no }} - {{ $('Get Ticket').first().json.area }}",
+        "message": "=<p>This garbage complaint is resolved and the ticket is closed.</p><table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse'><tr><td><b>Ticket</b></td><td>{{ $('Get Ticket').first().json.ticket_no }}</td></tr><tr><td><b>Area</b></td><td>{{ $('Get Ticket').first().json.area }}</td></tr><tr><td><b>House or landmark</b></td><td>{{ $('Get Ticket').first().json.landmark }}</td></tr><tr><td><b>Problem</b></td><td>{{ $('Get Ticket').first().json.problem }}</td></tr><tr><td><b>Reported</b></td><td>{{ $('Get Ticket').first().json.created_at }}</td></tr><tr><td><b>Closed</b></td><td>{{ $now.setZone('Asia/Kolkata').toFormat('dd LLL yyyy, hh:mm a') }}</td></tr></table><p>The citizen has been emailed.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7d96eac5-d1c4-45ee-904d-c394fe21fa45",
+      "name": "Email Officer: Ticket Closed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        416
+      ],
+      "webhookId": "3b62c696-4217-418f-b5c8-d9aa8604e2f4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "This link is not valid, or the ticket is already closed.",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "7370a789-2c5c-4f19-9bb3-6ee2ff9d0606",
+      "name": "Respond: Invalid or Already Closed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        656
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Complaint Form": {
+      "main": [
+        [
+          {
+            "node": "Valid Complaint?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Complaint?": {
+      "main": [
+        [
+          {
+            "node": "Get All Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show Invalid Phone Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Tickets": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket Data": {
+      "main": [
+        [
+          {
+            "node": "Save Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket": {
+      "main": [
+        [
+          {
+            "node": "Show Complaint Received Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Show Complaint Received Page": {
+      "main": [
+        [
+          {
+            "node": "Email Citizen: Complaint Registered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Citizen: Complaint Registered": {
+      "main": [
+        [
+          {
+            "node": "Email Officer: New Complaint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Link": {
+      "main": [
+        [
+          {
+            "node": "Get Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ticket": {
+      "main": [
+        [
+          {
+            "node": "Ticket Still Open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket Still Open?": {
+      "main": [
+        [
+          {
+            "node": "Close Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Invalid or Already Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Ticket": {
+      "main": [
+        [
+          {
+            "node": "Respond: Ticket Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond: Ticket Closed": {
+      "main": [
+        [
+          {
+            "node": "Email Citizen: Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Citizen: Resolved": {
+      "main": [
+        [
+          {
+            "node": "Email Officer: Ticket Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "34bcde9a-2f8b-48c2-998d-4fd58a5f39d5",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [],
+  "id": "l8F59SKkH3FSvjgK",
+  "tags": []
+}

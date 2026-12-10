@@ -1,0 +1,161 @@
+{
+  "name": "Overdue Complaint Escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "8c379698-6961-4442-93fb-338306e02765",
+      "name": "Daily 9 AM Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2A3UPDzkc5CPkj97",
+          "cachedResultName": "citizen_complaints"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "Pending"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "9044d6c6-88a1-4be9-8200-157b9d8f525b",
+      "name": "Get Pending Complaints",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.submitted_at || $json.createdAt }}",
+              "rightValue": "={{ $now.minus({ days: 2 }).toISO() }}\n",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              },
+              "id": "2d45cbfd-35fe-48e9-811e-7534053062d8"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ true }}",
+        "options": {}
+      },
+      "id": "a9795636-4368-4622-9f40-571a82782403",
+      "name": "Is Overdue?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "preethiramadoss28@gmail.com",
+        "subject": "=ESCALATION: Overdue complaint {{ $json.complaint_id }} ({{ $json.category }})",
+        "message": "=<p><b>This complaint is still Pending after more than 2 days.</b></p>\n<ul>\n<li><b>Complaint ID:</b> {{ $json.complaint_id }}</li>\n<li><b>Category:</b> {{ $json.category }}</li>\n<li><b>Severity:</b> {{ $json.severity }}</li>\n<li><b>Location:</b> {{ $json.location }}</li>\n<li><b>Description:</b> {{ $json.description }}</li>\n<li><b>Citizen:</b> {{ $json.citizen_name }} ({{ $json.citizen_email }})</li>\n<li><b>Submitted:</b> {{ $json.submitted_at }}</li>\n</ul>\n<p>Please take action and update the complaint status.</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Civic Services Escalations"
+        }
+      },
+      "id": "ed1a630d-a4f6-4c55-8257-41f244856890",
+      "name": "Send Escalation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "3bba7bb7-880d-428a-87f0-696eb6d90a48",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 9 AM Check": {
+      "main": [
+        [
+          {
+            "node": "Get Pending Complaints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Complaints": {
+      "main": [
+        [
+          {
+            "node": "Is Overdue?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Overdue?": {
+      "main": [
+        [
+          {
+            "node": "Send Escalation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1d67449d-d20b-48b4-967f-21d9852285db",
+  "meta": {
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [],
+  "id": "EFKPqs7I1Vcj2X2t",
+  "tags": []
+}

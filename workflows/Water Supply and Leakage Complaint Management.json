@@ -1,0 +1,840 @@
+{
+  "name": "Water Supply and Leakage Complaint Management",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Water Supply and Leakage Complaint",
+        "formDescription": "Choose your complaint type. The water officer is notified and you will get an email when it is resolved.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Complaint Type",
+              "fieldType": "dropdown",
+              "fieldName": "complaint_type",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Water leakage"
+                  },
+                  {
+                    "option": "No water supply at my house"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Name",
+              "fieldName": "citizen_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "fieldName": "phone",
+              "placeholder": "10-digit mobile number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "email",
+              "placeholder": "name@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Area or Street",
+              "fieldName": "area",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "House Number or Nearby Landmark",
+              "fieldName": "location",
+              "placeholder": "e.g. House 12, or near the school gate",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Leak Severity (only for Water leakage)",
+              "fieldType": "dropdown",
+              "fieldName": "leak_severity",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Small drip"
+                  },
+                  {
+                    "option": "Large leak"
+                  },
+                  {
+                    "option": "Pipe burst"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Hours Without Water (only for No water supply)",
+              "fieldType": "number",
+              "fieldName": "hours_without_water"
+            },
+            {
+              "fieldLabel": "More Details (optional)",
+              "fieldType": "textarea",
+              "fieldName": "details"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Submit complaint",
+          "path": "water-complaint"
+        }
+      },
+      "id": "2475adb2-0810-4d98-854d-e2b35e60f325",
+      "name": "Complaint Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e10d520d-621d-44b2-8c7c-b80237fdc24b"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.phone || '').replace(/\\D/g, '') }}",
+              "rightValue": "^\\d{10}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "leftValue": "={{ $json.complaint_type === 'Water leakage' ? !!$json.leak_severity : ($json.hours_without_water !== undefined && $json.hours_without_water !== '' && $json.hours_without_water !== null) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8845e434-4b24-4986-990d-7c4da686e94f",
+      "name": "Valid Complaint?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kVPbPiPmUROYuBzO",
+          "cachedResultName": "water_complaint_tickets"
+        },
+        "returnAll": true
+      },
+      "id": "f2272420-9bcf-410f-bbf9-af44dd9be1f0",
+      "name": "Get All Tickets",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        -32
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $('Complaint Form').first().json;\nconst all = $input.all().map(function (i) { return i.json; }).filter(function (t) { return t.ticket_no; });\nconst maxSeq = all.reduce(function (m, t) { return Math.max(m, Number(t.ticket_seq) || 0); }, 0);\nconst seq = maxSeq + 1;\nconst chars = 'abcdefghijklmnopqrstuvwxyz0123456789';\nlet token = '';\nfor (let i = 0; i < 20; i++) token += chars.charAt(Math.floor(Math.random() * chars.length));\nconst now = $now.setZone('Asia/Kolkata');\n\nconst isLeak = f.complaint_type === 'Water leakage';\nconst hours = Number(f.hours_without_water) || 0;\nconst issue = isLeak ? ('Severity: ' + f.leak_severity) : ('No water for ' + hours + ' hour(s)');\n// Simple priority rule: a burst pipe, or no water for a day or more, is High\nconst priority = isLeak ? (f.leak_severity === 'Pipe burst' ? 'High' : 'Normal') : (hours >= 24 ? 'High' : 'Normal');\n\nreturn [{ json: {\n  ticket_no: 'WS-' + String(seq).padStart(4, '0'),\n  ticket_seq: seq,\n  complaint_type: f.complaint_type,\n  citizen_name: f.citizen_name,\n  phone: String(f.phone || '').replace(/\\D/g, ''),\n  email: String(f.email || '').trim().toLowerCase(),\n  area: f.area,\n  location: f.location,\n  issue_detail: issue,\n  details: f.details || '',\n  priority: priority,\n  status: 'Open',\n  token: token,\n  created_at: now.toISO(),\n  created_display: now.toFormat('dd LLL yyyy, hh:mm a')\n} }];"
+      },
+      "id": "20287c61-4cff-4c99-b727-038f9ef94e89",
+      "name": "Create Ticket Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kVPbPiPmUROYuBzO",
+          "cachedResultName": "water_complaint_tickets"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_no": "={{ $json.ticket_no }}",
+            "ticket_seq": "={{ $json.ticket_seq }}",
+            "complaint_type": "={{ $json.complaint_type }}",
+            "citizen_name": "={{ $json.citizen_name }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email }}",
+            "area": "={{ $json.area }}",
+            "location": "={{ $json.location }}",
+            "issue_detail": "={{ $json.issue_detail }}",
+            "details": "={{ $json.details }}",
+            "priority": "={{ $json.priority }}",
+            "status": "Open",
+            "token": "={{ $json.token }}",
+            "created_at": "={{ $json.created_at }}",
+            "resolved_at": ""
+          },
+          "schema": [
+            {
+              "id": "ticket_no",
+              "displayName": "ticket_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ticket_seq",
+              "displayName": "ticket_seq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "complaint_type",
+              "displayName": "complaint_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "citizen_name",
+              "displayName": "citizen_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "area",
+              "displayName": "area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue_detail",
+              "displayName": "issue_detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolved_at",
+              "displayName": "resolved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "55265548-f836-4372-98ce-9e340b0caaa5",
+      "name": "Save Ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Complaint registered",
+        "completionMessage": "=Thank you {{ $('Create Ticket Data').first().json.citizen_name }}. Your {{ $('Create Ticket Data').first().json.complaint_type }} complaint is registered as ticket {{ $('Create Ticket Data').first().json.ticket_no }}. The water officer has been notified, and we will email you when it is resolved.",
+        "options": {}
+      },
+      "id": "9e5a3eae-4e3f-4623-992a-e2364b0f8ee3",
+      "name": "Show Complaint Received Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1120,
+        -32
+      ],
+      "webhookId": "808c4be8-d423-4ebf-ae5d-2fb984ea40b1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Create Ticket Data').first().json.email }}",
+        "subject": "=Water complaint registered: {{ $('Create Ticket Data').first().json.ticket_no }}",
+        "message": "=<p>Dear {{ $('Create Ticket Data').first().json.citizen_name }},</p><p>Your water complaint has been registered and sent to the water officer.</p><p><b>Ticket:</b> {{ $('Create Ticket Data').first().json.ticket_no }}<br><b>Type:</b> {{ $('Create Ticket Data').first().json.complaint_type }}<br><b>Location:</b> {{ $('Create Ticket Data').first().json.location }}, {{ $('Create Ticket Data').first().json.area }}<br><b>Issue:</b> {{ $('Create Ticket Data').first().json.issue_detail }}</p><p>We will email you as soon as it is resolved.</p><p>Water Section</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "75532d17-1b75-4bd7-8324-2379c4361507",
+      "name": "Email Citizen: Complaint Registered",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -32
+      ],
+      "webhookId": "0e27aece-8623-48aa-966c-f8dff389dec7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=[{{ $('Create Ticket Data').first().json.priority }}] New water complaint: {{ $('Create Ticket Data').first().json.ticket_no }} - {{ $('Create Ticket Data').first().json.complaint_type }} - {{ $('Create Ticket Data').first().json.area }}",
+        "message": "=<p>A new water complaint needs action.</p><table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse'><tr><td><b>Ticket</b></td><td>{{ $('Create Ticket Data').first().json.ticket_no }}</td></tr><tr><td><b>Priority</b></td><td>{{ $('Create Ticket Data').first().json.priority }}</td></tr><tr><td><b>Type</b></td><td>{{ $('Create Ticket Data').first().json.complaint_type }}</td></tr><tr><td><b>Issue</b></td><td>{{ $('Create Ticket Data').first().json.issue_detail }}</td></tr><tr><td><b>Area</b></td><td>{{ $('Create Ticket Data').first().json.area }}</td></tr><tr><td><b>House or landmark</b></td><td>{{ $('Create Ticket Data').first().json.location }}</td></tr><tr><td><b>Details</b></td><td>{{ $('Create Ticket Data').first().json.details }}</td></tr><tr><td><b>Citizen</b></td><td>{{ $('Create Ticket Data').first().json.citizen_name }}, {{ $('Create Ticket Data').first().json.phone }}</td></tr><tr><td><b>Reported</b></td><td>{{ $('Create Ticket Data').first().json.created_display }}</td></tr></table><p>When the problem is resolved, click below. The ticket will be closed and the citizen will be told.</p><p><a href='https://hosdomain.app.n8n.cloud/webhook/water-complaint-resolve?ticket={{ $('Create Ticket Data').first().json.ticket_no }}&token={{ $('Create Ticket Data').first().json.token }}'>Mark as Resolved</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5323229b-450c-46b8-96e8-1069a79f912d",
+      "name": "Email Officer: New Complaint",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        -32
+      ],
+      "webhookId": "6b1245a5-6768-4ab2-9f0c-97c4fbd43c88",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "We could not accept this complaint",
+        "completionMessage": "Please check that your phone number has exactly 10 digits. For Water leakage, choose the leak severity. For No water supply, enter the hours without water. Then submit the form again.",
+        "options": {}
+      },
+      "id": "94094b27-980b-4cbb-af8f-8f9879861fa1",
+      "name": "Show Invalid Form Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        144
+      ],
+      "webhookId": "be127234-f45b-4534-b32f-4f7af0d6148f"
+    },
+    {
+      "parameters": {
+        "path": "water-complaint-resolve",
+        "responseMode": "responseNode",
+        "options": {
+          "ignoreBots": true
+        }
+      },
+      "id": "c0717791-a156-4976-b0ec-35beb5e0cf78",
+      "name": "Resolve Link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        496
+      ],
+      "webhookId": "c1a4ae13-ca2b-422d-945e-319d95183519"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kVPbPiPmUROYuBzO",
+          "cachedResultName": "water_complaint_tickets"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticket_no",
+              "keyValue": "={{ $json.query.ticket }}"
+            },
+            {
+              "keyName": "token",
+              "keyValue": "={{ $json.query.token }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "36dd800f-6ba2-4f14-882d-9a94a742ea7c",
+      "name": "Get Ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        496
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ !!$json.ticket_no && $json.status === 'Open' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3ae9f1ae-2daa-45d8-a26a-a4443048b77b",
+      "name": "Ticket Still Open?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "kVPbPiPmUROYuBzO",
+          "cachedResultName": "water_complaint_tickets"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ticket_no",
+              "keyValue": "={{ $('Resolve Link').first().json.query.ticket }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Closed",
+            "resolved_at": "={{ $now.setZone('Asia/Kolkata').toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolved_at",
+              "displayName": "resolved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9a5bbda-1e13-4ac8-bf9c-cc163e13e2a0",
+      "name": "Close Ticket",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=Ticket {{ $('Get Ticket').first().json.ticket_no }} is resolved and closed. The citizen has been notified.",
+        "options": {}
+      },
+      "id": "acf2fa53-392d-46af-a044-6d9b97773298",
+      "name": "Respond: Ticket Closed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get Ticket').first().json.email }}",
+        "subject": "=Water complaint resolved: {{ $('Get Ticket').first().json.ticket_no }}",
+        "message": "=<p>Dear {{ $('Get Ticket').first().json.citizen_name }},</p><p>{{ $('Get Ticket').first().json.complaint_type === 'Water leakage' ? 'The water leakage you reported has been repaired.' : 'Water supply to your house has been restored.' }} Your ticket is now closed.</p><p><b>Ticket:</b> {{ $('Get Ticket').first().json.ticket_no }}<br><b>Location:</b> {{ $('Get Ticket').first().json.location }}, {{ $('Get Ticket').first().json.area }}</p><p>If the problem continues, please submit a new complaint.</p><p>Thank you for your patience.</p><p>Water Section</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d9f77165-b8a0-4e2c-a2c7-6990f3bed8ce",
+      "name": "Email Citizen: Resolved",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        416
+      ],
+      "webhookId": "9bc09cc9-c619-4558-8c0f-425736884651",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "monish232004@gmail.com",
+        "subject": "=Ticket closed: {{ $('Get Ticket').first().json.ticket_no }} - {{ $('Get Ticket').first().json.complaint_type }} - {{ $('Get Ticket').first().json.area }}",
+        "message": "=<p>This water complaint is resolved and the ticket is closed.</p><table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse'><tr><td><b>Ticket</b></td><td>{{ $('Get Ticket').first().json.ticket_no }}</td></tr><tr><td><b>Type</b></td><td>{{ $('Get Ticket').first().json.complaint_type }}</td></tr><tr><td><b>Issue</b></td><td>{{ $('Get Ticket').first().json.issue_detail }}</td></tr><tr><td><b>Area</b></td><td>{{ $('Get Ticket').first().json.area }}</td></tr><tr><td><b>House or landmark</b></td><td>{{ $('Get Ticket').first().json.location }}</td></tr><tr><td><b>Reported</b></td><td>{{ $('Get Ticket').first().json.created_at }}</td></tr><tr><td><b>Closed</b></td><td>{{ $now.setZone('Asia/Kolkata').toFormat('dd LLL yyyy, hh:mm a') }}</td></tr></table><p>The citizen has been emailed.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "547f839f-ceff-4bd4-a3e1-b4b5148d126b",
+      "name": "Email Officer: Ticket Closed",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        416
+      ],
+      "webhookId": "cdf7b065-ff5b-41d2-a996-9e0ff8c3901c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CD1TeFfjd0p91yPs",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "This link is not valid, or the ticket is already closed.",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "d9eaee2c-1b83-429c-971e-8d4e9cddfc25",
+      "name": "Respond: Invalid or Already Closed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        656
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Complaint Form": {
+      "main": [
+        [
+          {
+            "node": "Valid Complaint?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Complaint?": {
+      "main": [
+        [
+          {
+            "node": "Get All Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show Invalid Form Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Tickets": {
+      "main": [
+        [
+          {
+            "node": "Create Ticket Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Ticket Data": {
+      "main": [
+        [
+          {
+            "node": "Save Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket": {
+      "main": [
+        [
+          {
+            "node": "Show Complaint Received Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Show Complaint Received Page": {
+      "main": [
+        [
+          {
+            "node": "Email Citizen: Complaint Registered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Citizen: Complaint Registered": {
+      "main": [
+        [
+          {
+            "node": "Email Officer: New Complaint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve Link": {
+      "main": [
+        [
+          {
+            "node": "Get Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ticket": {
+      "main": [
+        [
+          {
+            "node": "Ticket Still Open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket Still Open?": {
+      "main": [
+        [
+          {
+            "node": "Close Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Invalid or Already Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Ticket": {
+      "main": [
+        [
+          {
+            "node": "Respond: Ticket Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond: Ticket Closed": {
+      "main": [
+        [
+          {
+            "node": "Email Citizen: Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Citizen: Resolved": {
+      "main": [
+        [
+          {
+            "node": "Email Officer: Ticket Closed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": true
+  },
+  "versionId": "91c762b5-1734-469f-8edb-c3aa391a58db",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "8c6cf0315f9d3aa9276800fcd6eb8bef0f9ab27727502d92b5c8abcfb349d6f4"
+  },
+  "nodeGroups": [],
+  "id": "dDWDRwJmACPU3r2E",
+  "tags": []
+}

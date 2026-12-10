@@ -1,0 +1,455 @@
+{
+  "name": "Citizen Complaint Registration",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Civic Services - Citizen Complaint Registration",
+        "formDescription": "Report road damage, garbage collection, water leakage, drainage blockage or streetlight issues. You will receive a confirmation email with your complaint ID.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Citizen Name",
+              "fieldName": "citizen_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "fieldName": "citizen_email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Complaint Category",
+              "fieldType": "dropdown",
+              "fieldName": "category",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Road Damage"
+                  },
+                  {
+                    "option": "Garbage Collection"
+                  },
+                  {
+                    "option": "Water Leakage"
+                  },
+                  {
+                    "option": "Drainage Blockage"
+                  },
+                  {
+                    "option": "Streetlight Issue"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Location",
+              "fieldName": "location",
+              "placeholder": "Street, area, landmark",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Complaint Description",
+              "fieldType": "textarea",
+              "fieldName": "description",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Severity",
+              "fieldType": "dropdown",
+              "fieldName": "severity",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Low"
+                  },
+                  {
+                    "option": "Medium"
+                  },
+                  {
+                    "option": "High"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "civic-citizen-complaint",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you. Your complaint has been registered and a confirmation email is on its way."
+            }
+          }
+        }
+      },
+      "id": "d1f10419-9c04-4ae2-bee0-989de6d90851",
+      "name": "Complaint Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "62a83a12-0321-49f0-8516-24f607aa7ec4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "complaint_id",
+              "type": "string",
+              "value": "=CMP-{{ $now.toFormat('yyyyMMdd') }}-{{ $execution.id }}"
+            },
+            {
+              "id": "a2",
+              "name": "citizen_name",
+              "type": "string",
+              "value": "={{ $json.citizen_name }}"
+            },
+            {
+              "id": "a3",
+              "name": "citizen_email",
+              "type": "string",
+              "value": "={{ $json.citizen_email }}"
+            },
+            {
+              "id": "a4",
+              "name": "category",
+              "type": "string",
+              "value": "={{ $json.category }}"
+            },
+            {
+              "id": "a5",
+              "name": "location",
+              "type": "string",
+              "value": "={{ $json.location }}"
+            },
+            {
+              "id": "a6",
+              "name": "description",
+              "type": "string",
+              "value": "={{ $json.description }}"
+            },
+            {
+              "id": "a7",
+              "name": "severity",
+              "type": "string",
+              "value": "={{ $json.severity }}"
+            },
+            {
+              "id": "a8",
+              "name": "status",
+              "type": "string",
+              "value": "Pending"
+            },
+            {
+              "id": "a9",
+              "name": "submitted_at",
+              "type": "string",
+              "value": "={{ $json.submittedAt }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "534a2f2c-71c4-47de-8323-f877354ae535",
+      "name": "Prepare Complaint",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "2A3UPDzkc5CPkj97",
+          "cachedResultName": "citizen_complaints"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "complaint_id": "={{ $json.complaint_id }}",
+            "citizen_name": "={{ $json.citizen_name }}",
+            "citizen_email": "={{ $json.citizen_email }}",
+            "category": "={{ $json.category }}",
+            "location": "={{ $json.location }}",
+            "description": "={{ $json.description }}",
+            "severity": "={{ $json.severity }}",
+            "status": "={{ $json.status }}",
+            "submitted_at": "={{ $json.submitted_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "complaint_id",
+              "displayName": "complaint_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "citizen_name",
+              "displayName": "citizen_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "citizen_email",
+              "displayName": "citizen_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0f16962f-ac03-44fc-af43-53a67f6649ad",
+      "name": "Store Complaint",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Complaint').item.json.citizen_email }}",
+        "subject": "=Complaint Registered: {{ $('Prepare Complaint').item.json.complaint_id }}",
+        "message": "=<p>Dear {{ $('Prepare Complaint').item.json.citizen_name }},</p>\n<p>Thank you for contacting Civic Services. Your complaint has been registered.</p>\n<ul>\n<li><b>Complaint ID:</b> {{ $('Prepare Complaint').item.json.complaint_id }}</li>\n<li><b>Category:</b> {{ $('Prepare Complaint').item.json.category }}</li>\n<li><b>Location:</b> {{ $('Prepare Complaint').item.json.location }}</li>\n<li><b>Severity:</b> {{ $('Prepare Complaint').item.json.severity }}</li>\n<li><b>Status:</b> Pending</li>\n</ul>\n<p>Please quote your complaint ID in any follow-up.</p>\n<p>Civic Services</p>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Civic Services"
+        }
+      },
+      "id": "3d633dc3-0e9b-4ea5-8c0f-f97f1a287470",
+      "name": "Send Citizen Confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "91eede65-ba3a-42a2-b4bc-834b9d06e668",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Prepare Complaint').item.json.severity }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "3654c418-e680-4814-9b64-28a9fb8a5a31"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "d74d096b-5116-46e1-b8fe-8b5553c83ba3",
+      "name": "Is High Priority?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "preethiramadoss28@gmail.com",
+        "subject": "=URGENT: High-severity {{ $('Prepare Complaint').item.json.category }} complaint {{ $('Prepare Complaint').item.json.complaint_id }}",
+        "message": "=<p><b>A high-severity complaint needs immediate attention.</b></p>\n<ul>\n<li><b>Complaint ID:</b> {{ $('Prepare Complaint').item.json.complaint_id }}</li>\n<li><b>Category:</b> {{ $('Prepare Complaint').item.json.category }}</li>\n<li><b>Location:</b> {{ $('Prepare Complaint').item.json.location }}</li>\n<li><b>Description:</b> {{ $('Prepare Complaint').item.json.description }}</li>\n<li><b>Citizen:</b> {{ $('Prepare Complaint').item.json.citizen_name }} ({{ $('Prepare Complaint').item.json.citizen_email }})</li>\n<li><b>Submitted:</b> {{ $('Prepare Complaint').item.json.submitted_at }}</li>\n<li><b>Status:</b> Pending</li>\n</ul>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Civic Services Alerts"
+        }
+      },
+      "id": "f3468769-0a18-48f7-8031-3affffa5814f",
+      "name": "Alert Officials",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "webhookId": "17aa20b9-ef08-48ea-81ba-9745b1bf882c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Complaint Form": {
+      "main": [
+        [
+          {
+            "node": "Prepare Complaint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Complaint": {
+      "main": [
+        [
+          {
+            "node": "Store Complaint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Complaint": {
+      "main": [
+        [
+          {
+            "node": "Send Citizen Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Citizen Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Is High Priority?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is High Priority?": {
+      "main": [
+        [
+          {
+            "node": "Alert Officials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "800d2a0d-d2d5-4d5a-b380-64c18db82b27",
+  "meta": {
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [],
+  "id": "cIc5vzrCdkECA1im",
+  "tags": []
+}
