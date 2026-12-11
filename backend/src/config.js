@@ -54,10 +54,18 @@ export function loadConfig(env = process.env) {
     isProd: nodeEnv === 'production',
     port: int(env.PORT, 4000),
     appName: (env.APP_NAME || 'Workflow Hub').slice(0, 80),
+    // Optional: show only systems of this group (e.g. "Education Dept") and brand the UI.
+    appGroup: (env.APP_GROUP || '').trim(),
+    appTheme: (env.APP_THEME || '').trim().toLowerCase(),
+    // Announcements for the home page ticker, separated by |
+    appNews: String(env.APP_NEWS || '').split('|').map((s) => s.trim()).filter(Boolean).slice(0, 20),
+    appTagline: (env.APP_TAGLINE || '').trim().slice(0, 160),
     trustProxy: int(env.TRUST_PROXY, 0),
     corsOrigins: list(env.CORS_ORIGINS),
     serveFrontend: bool(env.SERVE_FRONTEND, true),
     frontendDist: path.resolve(BACKEND_ROOT, env.FRONTEND_DIST || '../frontend/dist'),
+    // Where profiles.json (changed passwords, two-step verification) is kept. Empty value = memory only.
+    dataDir: env.DATA_DIR === '' ? null : path.resolve(BACKEND_ROOT, env.DATA_DIR || 'data'),
     systemsDir: path.resolve(BACKEND_ROOT, env.SYSTEMS_DIR || 'systems'),
     auth: {
       enabled: bool(env.AUTH_ENABLED, true),

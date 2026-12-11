@@ -1,4 +1,5 @@
 import { WorkflowError } from './n8nClient.js';
+import { htmlBlocks } from './htmlBlocks.js';
 
 /**
  * Talks to n8n Form Trigger workflows the same way n8n's own form page does,
@@ -129,6 +130,7 @@ export function parseFormPage(html) {
     description,
     buttonLabel: htmlToText(buttonHtml.replace(/<svg[\s\S]*?<\/svg>/gi, '')) || null,
     fields,
+    blocks: htmlBlocks(formHtml),
     authToken,
     isStep: visible.length > 0,
     completion: visible.length > 0 ? null : { title: title || htmlToText(/<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? ''), text: completionText(html) },

@@ -1,14 +1,14 @@
-// Temporary run history kept in the browser tab's sessionStorage.
+// Temporary run history kept in the browser tab's localStorage.
 // It disappears when the tab closes. There is no permanent history by design.
 
 const KEY = 'workflow-hub.history.v1';
-const MAX_ENTRIES = 30;
+const MAX_ENTRIES = 500;
 const MAX_OUTPUT_CHARS = 60_000;
 const EVENT = 'workflow-hub:history';
 
 export function loadHistory() {
   try {
-    const list = JSON.parse(sessionStorage.getItem(KEY) || '[]');
+    const list = JSON.parse(localStorage.getItem(KEY) || '[]');
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
@@ -17,11 +17,11 @@ export function loadHistory() {
 
 function save(list) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(list));
+    localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
     // Storage full: drop stored outputs and keep the summaries.
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(list.map((e) => ({ ...e, output: null, outputDropped: true }))));
+      localStorage.setItem(KEY, JSON.stringify(list.map((e) => ({ ...e, output: null, outputDropped: true }))));
     } catch {
       /* give up silently */
     }

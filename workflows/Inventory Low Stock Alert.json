@@ -1,0 +1,453 @@
+{
+  "name": "Inventory Low Stock Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inventory-stock",
+        "options": {},
+        "responseMode": "responseNode"
+      },
+      "id": "7754b5af-3ddf-42cf-b177-e442d5aa7b3e",
+      "name": "Receive Inventory Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        96
+      ],
+      "webhookId": "05f064c3-ca79-4bf8-b6dc-f60d86509552"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "item_name",
+              "value": "={{ $json.body.item_name }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "item_id",
+              "value": "={{ String($json.body.item_id) }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "available_quantity",
+              "value": "={{ Number($json.body.available_quantity) }}",
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "minimum_stock_level",
+              "value": "={{ Number($json.body.minimum_stock_level) }}",
+              "type": "number"
+            },
+            {
+              "id": "a5",
+              "name": "responsible_email",
+              "value": "={{ $json.body.responsible_email || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "be2621c6-0cf8-4abe-ba5d-47a8e0d3efcb",
+      "name": "Normalize Item",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "DbqExaKXqCaVtFyd",
+          "cachedResultName": "inventory_stock"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "item_id",
+              "keyValue": "={{ $json.item_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "item_name": "={{ $json.item_name }}",
+            "item_id": "={{ $json.item_id }}",
+            "available_quantity": "={{ $json.available_quantity }}",
+            "minimum_stock_level": "={{ $json.minimum_stock_level }}",
+            "responsible_email": "={{ $json.responsible_email }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "item_name",
+              "displayName": "item_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "item_id",
+              "displayName": "item_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "available_quantity",
+              "displayName": "available_quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "minimum_stock_level",
+              "displayName": "minimum_stock_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "responsible_email",
+              "displayName": "responsible_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "8ddd759e-bd63-4ba7-a49a-f19750d3e348",
+      "name": "Save Stock Level",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ Number($json.available_quantity) }}",
+              "rightValue": "={{ Number($json.minimum_stock_level) }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7be82dde-1efb-4990-b8ad-84e8e562d648",
+      "name": "Below Minimum Stock?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        512,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.responsible_email || 'preethiramadoss28@gmail.com' }}",
+        "subject": "=Low Stock Alert: {{ $json.item_name }} ({{ $json.item_id }})",
+        "message": "=<p>Hello,</p><p>The following item is below its minimum stock level and needs to be restocked:</p><ul><li><b>Item name:</b> {{ $json.item_name }}</li><li><b>Item ID:</b> {{ $json.item_id }}</li><li><b>Available quantity:</b> {{ $json.available_quantity }}</li><li><b>Minimum stock level:</b> {{ $json.minimum_stock_level }}</li><li><b>Shortfall:</b> {{ Number($json.minimum_stock_level) - Number($json.available_quantity) }}</li></ul><p>Please arrange a restock as soon as possible.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "af073e5a-3384-4fbe-bbe0-ea4bf046a6fc",
+      "name": "Email Responsible Person",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "webhookId": "1c0aa095-fb29-4a5c-b80a-801f7bf459d3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "34ca230e-afd4-469c-ab05-066465be5d40",
+      "name": "Daily Stock Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -160,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "DbqExaKXqCaVtFyd",
+          "cachedResultName": "inventory_stock"
+        },
+        "returnAll": true
+      },
+      "id": "d83dd10f-f828-4d00-a0c3-1f0d9b11003d",
+      "name": "Get All Inventory",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        336
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const i = $input.first().json;\nconst qty = Number(i.available_quantity);\nconst min = Number(i.minimum_stock_level);\nif (!i.item_id || isNaN(qty) || isNaN(min)) {\n  return [{ json: { ok: false, error: 'item_id, available_quantity and minimum_stock_level are required, and the quantities must be numbers.' } }];\n}\nconst low = qty <= min;\nreturn [{ json: {\n  ok: true,\n  workflow: 'Inventory Low Stock Alert',\n  item_id: i.item_id,\n  item_name: i.item_name,\n  available_quantity: qty,\n  minimum_stock_level: min,\n  below_minimum: low,\n  shortfall: low ? min - qty : 0,\n  stock_level: 'saved',\n  alert_email: low ? 'sent to ' + (i.responsible_email || 'the default contact') : 'not needed, stock is above the minimum'\n} }];"
+      },
+      "id": "cfe9fc8b-a026-4eea-9a07-9a1fac00060a",
+      "name": "Build Stock Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "3390fc4e-3a6b-44c3-8659-69d26d465384",
+      "name": "Respond With Stock Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inventory-check-now",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "cbd4220e-4c8a-4c94-a79c-8fe26648f9d9",
+      "name": "Run Stock Check Now",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        480
+      ],
+      "webhookId": "5cdd0a9c-5c1a-44f1-9c60-c6805809f8f1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r.item_id !== undefined; });\nconst low = items.filter(function (r) { return Number(r.available_quantity) <= Number(r.minimum_stock_level); });\nreturn [{ json: {\n  ok: true,\n  workflow: 'Inventory Low Stock Alert (daily check)',\n  items_checked: items.length,\n  low_stock_items: low.length,\n  alert_emails: low.length > 0 ? 'sent to the responsible people' : 'none needed, every item is above its minimum',\n  low: low.map(function (r) { return { item_id: r.item_id, item_name: r.item_name, available_quantity: r.available_quantity, minimum_stock_level: r.minimum_stock_level }; })\n} }];"
+      },
+      "id": "d221e91c-5b67-4f0c-b075-94dc57bcd517",
+      "name": "Build Check Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "66f9c856-cd04-4499-80da-499a41d1debe",
+      "name": "Respond With Check Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        528,
+        560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Inventory Data": {
+      "main": [
+        [
+          {
+            "node": "Normalize Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Item": {
+      "main": [
+        [
+          {
+            "node": "Save Stock Level",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Below Minimum Stock?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Stock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Below Minimum Stock?": {
+      "main": [
+        [
+          {
+            "node": "Email Responsible Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Stock Check": {
+      "main": [
+        [
+          {
+            "node": "Get All Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Inventory": {
+      "main": [
+        [
+          {
+            "node": "Below Minimum Stock?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Check Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Stock Result": {
+      "main": [
+        [
+          {
+            "node": "Respond With Stock Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Stock Check Now": {
+      "main": [
+        [
+          {
+            "node": "Get All Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Check Result": {
+      "main": [
+        [
+          {
+            "node": "Respond With Check Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "203f2d1d-eec3-459e-adbc-75121229f0c0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [],
+  "id": "MPd4kT1FaDG7krOB",
+  "tags": []
+}

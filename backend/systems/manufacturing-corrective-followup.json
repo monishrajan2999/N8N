@@ -1,0 +1,130 @@
+{
+  "id": "manufacturing-corrective-followup",
+  "name": "Corrective action follow-up",
+  "description": "Check now for open corrective actions past their due date. Each owner gets a reminder email. It also runs by itself every day at 9 AM.",
+  "group": "Manufacturing Quality",
+  "accent": "#7c3aed",
+  "order": 33,
+  "envPrefix": "N8N_MANUFACTURING_CORRECTIVE_FOLLOWUP",
+  "needsAnalysis": false,
+  "trigger": "webhook",
+  "request": {
+    "method": "POST",
+    "timeoutMs": 120000
+  },
+  "response": {
+    "mode": "responseNode",
+    "description": "\"Respond With Result\" responds with json: ={{ $json }}"
+  },
+  "inputs": [],
+  "notes": [],
+  "source": {
+    "file": "workflows/Corrective Action Follow-Up.json",
+    "workflowName": "Corrective Action Follow-Up",
+    "workflowId": "kouC7vvbZROvy3l8",
+    "active": true,
+    "triggerNode": "Run Now (Webhook)",
+    "productionPath": "/webhook/corrective-followup-run",
+    "authentication": "none",
+    "analyzedAt": "2026-12-04T12:07:18.899Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Daily at 9 AM",
+        "kind": "schedule",
+        "x": 0,
+        "y": 0,
+        "other": true
+      },
+      {
+        "name": "Get Open Corrective Actions",
+        "kind": "table",
+        "x": 448,
+        "y": 0
+      },
+      {
+        "name": "Keep Overdue Actions",
+        "kind": "condition",
+        "x": 672,
+        "y": 0
+      },
+      {
+        "name": "Send Follow-Up Reminder",
+        "kind": "email",
+        "x": 896,
+        "y": 0
+      },
+      {
+        "name": "Get row(s)",
+        "kind": "table",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Run Now (Webhook)",
+        "kind": "webhook",
+        "x": 0,
+        "y": 240,
+        "start": true
+      },
+      {
+        "name": "Build Result",
+        "kind": "code",
+        "x": 672,
+        "y": 240
+      },
+      {
+        "name": "Respond With Result",
+        "kind": "reply",
+        "x": 896,
+        "y": 240
+      }
+    ],
+    "edges": [
+      {
+        "from": "Daily at 9 AM",
+        "to": "Get row(s)"
+      },
+      {
+        "from": "Get Open Corrective Actions",
+        "to": "Keep Overdue Actions"
+      },
+      {
+        "from": "Get Open Corrective Actions",
+        "to": "Build Result"
+      },
+      {
+        "from": "Keep Overdue Actions",
+        "to": "Send Follow-Up Reminder",
+        "label": "yes"
+      },
+      {
+        "from": "Get row(s)",
+        "to": "Get Open Corrective Actions"
+      },
+      {
+        "from": "Run Now (Webhook)",
+        "to": "Get row(s)"
+      },
+      {
+        "from": "Build Result",
+        "to": "Respond With Result"
+      }
+    ]
+  },
+  "baseUrlEnv": "N8N_MANUFACTURING_BASE_URL",
+  "icon": "clipboard",
+  "about": {
+    "summary": "Chases overdue corrective actions. Press Run to send the reminders right now and see who was reminded.",
+    "steps": [
+      "Reads the open actions from the corrective_actions table.",
+      "Keeps the ones whose due date has passed.",
+      "Emails each action's owner with the action, defect, description and due date.",
+      "Shows how many actions are open and overdue."
+    ],
+    "alsoInWorkflow": [
+      "Also runs automatically every day at 9 AM (IST)."
+    ]
+  }
+}

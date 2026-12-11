@@ -11,5 +11,5 @@ export default defineConfig({
       '/api': { target: process.env.API_URL || 'http://localhost:4000', changeOrigin: false },
     },
   },
-  build: { outDir: 'dist', sourcemap: false },
+  build: { outDir: 'dist', sourcemap: false, target: ['es2019', 'safari13'], cssTarget: 'safari13' },
 });

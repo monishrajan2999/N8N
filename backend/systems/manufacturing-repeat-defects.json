@@ -1,0 +1,140 @@
+{
+  "id": "manufacturing-repeat-defects",
+  "name": "Repeat defect check",
+  "description": "Check now for defect types that repeat 3 or more times on a production line. If any do, the escalation email is sent. It also runs by itself every day at 7 PM.",
+  "group": "Manufacturing Quality",
+  "accent": "#b91c1c",
+  "order": 32,
+  "envPrefix": "N8N_MANUFACTURING_REPEAT_DEFECTS",
+  "needsAnalysis": false,
+  "trigger": "webhook",
+  "request": {
+    "method": "POST",
+    "timeoutMs": 120000
+  },
+  "response": {
+    "mode": "responseNode",
+    "description": "\"Respond With Result\" responds with json: ={{ $json }}"
+  },
+  "inputs": [],
+  "notes": [],
+  "source": {
+    "file": "workflows/Repeat Defect Escalation.json",
+    "workflowName": "Repeat Defect Escalation",
+    "workflowId": "f9f6Z5TuYTeDtqJ2",
+    "active": true,
+    "triggerNode": "Run Now (Webhook)",
+    "productionPath": "/webhook/repeat-defect-run",
+    "authentication": "none",
+    "analyzedAt": "2026-12-04T12:07:18.745Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Daily at 7 PM",
+        "kind": "schedule",
+        "x": 0,
+        "y": 0,
+        "other": true
+      },
+      {
+        "name": "Get All Defects",
+        "kind": "table",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Count by Line and Defect Type",
+        "kind": "step",
+        "x": 448,
+        "y": 0
+      },
+      {
+        "name": "Keep Groups With 3 or More",
+        "kind": "condition",
+        "x": 672,
+        "y": 0
+      },
+      {
+        "name": "Combine Repeated Groups",
+        "kind": "step",
+        "x": 896,
+        "y": 0
+      },
+      {
+        "name": "Send Escalation Email",
+        "kind": "email",
+        "x": 1120,
+        "y": 0
+      },
+      {
+        "name": "Run Now (Webhook)",
+        "kind": "webhook",
+        "x": 0,
+        "y": 240,
+        "start": true
+      },
+      {
+        "name": "Build Result",
+        "kind": "code",
+        "x": 672,
+        "y": 240
+      },
+      {
+        "name": "Respond With Result",
+        "kind": "reply",
+        "x": 896,
+        "y": 240
+      }
+    ],
+    "edges": [
+      {
+        "from": "Daily at 7 PM",
+        "to": "Get All Defects"
+      },
+      {
+        "from": "Get All Defects",
+        "to": "Count by Line and Defect Type"
+      },
+      {
+        "from": "Count by Line and Defect Type",
+        "to": "Keep Groups With 3 or More"
+      },
+      {
+        "from": "Count by Line and Defect Type",
+        "to": "Build Result"
+      },
+      {
+        "from": "Keep Groups With 3 or More",
+        "to": "Combine Repeated Groups",
+        "label": "yes"
+      },
+      {
+        "from": "Combine Repeated Groups",
+        "to": "Send Escalation Email"
+      },
+      {
+        "from": "Run Now (Webhook)",
+        "to": "Get All Defects"
+      },
+      {
+        "from": "Build Result",
+        "to": "Respond With Result"
+      }
+    ]
+  },
+  "baseUrlEnv": "N8N_MANUFACTURING_BASE_URL",
+  "icon": "alert",
+  "about": {
+    "summary": "Finds production lines where the same defect keeps coming back and escalates it by email. Press Run to check right now.",
+    "steps": [
+      "Reads every row of the defect_monitoring table.",
+      "Counts defects per production line and defect type.",
+      "Keeps the groups with 3 or more entries.",
+      "Emails one escalation listing each repeated group, and shows the same list here."
+    ],
+    "alsoInWorkflow": [
+      "Also runs automatically every day at 7 PM."
+    ]
+  }
+}

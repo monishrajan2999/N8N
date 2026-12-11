@@ -1,0 +1,289 @@
+{
+  "id": "civic-streetlight-complaint",
+  "name": "Streetlight repair complaint",
+  "description": "Report a streetlight that is off, flickering, on during the day or damaged. The officer is notified and you are emailed when it is repaired.",
+  "group": "Civic Services",
+  "accent": "#1d4ed8",
+  "order": 52,
+  "envPrefix": "N8N_CIVIC_STREETLIGHT_COMPLAINT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Show Invalid Phone Page, Show Complaint Received Page."
+  },
+  "inputs": [
+    {
+      "name": "citizen_name",
+      "label": "Your Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0"
+    },
+    {
+      "name": "phone",
+      "label": "Phone Number",
+      "type": "text",
+      "required": true,
+      "formField": "field-1",
+      "placeholder": "10-digit mobile number"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-2",
+      "placeholder": "name@example.com"
+    },
+    {
+      "name": "area",
+      "label": "Area or Street",
+      "type": "text",
+      "required": true,
+      "formField": "field-3"
+    },
+    {
+      "name": "pole_or_landmark",
+      "label": "Pole Number or Nearby Landmark",
+      "type": "text",
+      "required": true,
+      "formField": "field-4",
+      "placeholder": "e.g. Pole 14 near the bus stop"
+    },
+    {
+      "name": "problem",
+      "label": "Problem",
+      "type": "select",
+      "required": true,
+      "formField": "field-5",
+      "options": [
+        {
+          "label": "Light not working",
+          "value": "Light not working"
+        },
+        {
+          "label": "Light flickering",
+          "value": "Light flickering"
+        },
+        {
+          "label": "Light on during the day",
+          "value": "Light on during the day"
+        },
+        {
+          "label": "Pole damaged",
+          "value": "Pole damaged"
+        }
+      ]
+    },
+    {
+      "name": "details",
+      "label": "More Details (optional)",
+      "type": "textarea",
+      "required": false,
+      "formField": "field-6"
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/Streetlight Repair Complaint Management.json",
+    "workflowName": "Streetlight Repair Complaint Management",
+    "workflowId": "67QbnlBMPKurDU4e",
+    "active": true,
+    "triggerNode": "Complaint Form",
+    "productionPath": "/form/streetlight-complaint",
+    "authentication": "none",
+    "analyzedAt": "2026-12-10T07:18:36.135Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Complaint Form",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Valid Complaint?",
+        "kind": "condition",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Get All Tickets",
+        "kind": "table",
+        "x": 448,
+        "y": -32
+      },
+      {
+        "name": "Create Ticket Data",
+        "kind": "code",
+        "x": 672,
+        "y": -32
+      },
+      {
+        "name": "Save Ticket",
+        "kind": "table",
+        "x": 896,
+        "y": -32
+      },
+      {
+        "name": "Show Complaint Received Page",
+        "kind": "form",
+        "x": 1120,
+        "y": -32
+      },
+      {
+        "name": "Email Citizen: Complaint Registered",
+        "kind": "email",
+        "x": 1344,
+        "y": -32
+      },
+      {
+        "name": "Email Officer: New Complaint",
+        "kind": "email",
+        "x": 1568,
+        "y": -32
+      },
+      {
+        "name": "Show Invalid Phone Page",
+        "kind": "form",
+        "x": 448,
+        "y": 144
+      },
+      {
+        "name": "Resolve Link",
+        "kind": "webhook",
+        "x": 0,
+        "y": 496,
+        "other": true
+      },
+      {
+        "name": "Get Ticket",
+        "kind": "table",
+        "x": 224,
+        "y": 496,
+        "other": true
+      },
+      {
+        "name": "Ticket Still Open?",
+        "kind": "condition",
+        "x": 448,
+        "y": 496,
+        "other": true
+      },
+      {
+        "name": "Close Ticket",
+        "kind": "table",
+        "x": 672,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Respond: Ticket Closed",
+        "kind": "reply",
+        "x": 896,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Email Citizen: Resolved",
+        "kind": "email",
+        "x": 1120,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Email Officer: Ticket Closed",
+        "kind": "email",
+        "x": 1344,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Respond: Invalid or Already Closed",
+        "kind": "reply",
+        "x": 672,
+        "y": 656,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Complaint Form",
+        "to": "Valid Complaint?"
+      },
+      {
+        "from": "Valid Complaint?",
+        "to": "Get All Tickets",
+        "label": "yes"
+      },
+      {
+        "from": "Valid Complaint?",
+        "to": "Show Invalid Phone Page",
+        "label": "no"
+      },
+      {
+        "from": "Get All Tickets",
+        "to": "Create Ticket Data"
+      },
+      {
+        "from": "Create Ticket Data",
+        "to": "Save Ticket"
+      },
+      {
+        "from": "Save Ticket",
+        "to": "Show Complaint Received Page"
+      },
+      {
+        "from": "Show Complaint Received Page",
+        "to": "Email Citizen: Complaint Registered"
+      },
+      {
+        "from": "Email Citizen: Complaint Registered",
+        "to": "Email Officer: New Complaint"
+      },
+      {
+        "from": "Resolve Link",
+        "to": "Get Ticket"
+      },
+      {
+        "from": "Get Ticket",
+        "to": "Ticket Still Open?"
+      },
+      {
+        "from": "Ticket Still Open?",
+        "to": "Close Ticket",
+        "label": "yes"
+      },
+      {
+        "from": "Ticket Still Open?",
+        "to": "Respond: Invalid or Already Closed",
+        "label": "no"
+      },
+      {
+        "from": "Close Ticket",
+        "to": "Respond: Ticket Closed"
+      },
+      {
+        "from": "Respond: Ticket Closed",
+        "to": "Email Citizen: Resolved"
+      },
+      {
+        "from": "Email Citizen: Resolved",
+        "to": "Email Officer: Ticket Closed"
+      }
+    ]
+  },
+  "form": {
+    "path": "streetlight-complaint",
+    "submittedText": "",
+    "buttonLabel": "Submit complaint",
+    "multiStep": true
+  },
+  "icon": "alert"
+}

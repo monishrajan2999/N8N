@@ -1,0 +1,309 @@
+{
+  "id": "civic-water-complaint",
+  "name": "Water supply and leakage complaint",
+  "description": "Report a water leak or no water supply at your house. Burst pipes and outages of 24 hours or more are marked High priority for the water officer.",
+  "group": "Civic Services",
+  "accent": "#1d4ed8",
+  "order": 53,
+  "envPrefix": "N8N_CIVIC_WATER_COMPLAINT",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Shows n8n form pages after submission: Show Invalid Form Page, Show Complaint Received Page."
+  },
+  "inputs": [
+    {
+      "name": "complaint_type",
+      "label": "Complaint Type",
+      "type": "select",
+      "required": true,
+      "formField": "field-0",
+      "options": [
+        {
+          "label": "Water leakage",
+          "value": "Water leakage"
+        },
+        {
+          "label": "No water supply at my house",
+          "value": "No water supply at my house"
+        }
+      ]
+    },
+    {
+      "name": "citizen_name",
+      "label": "Your Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-1"
+    },
+    {
+      "name": "phone",
+      "label": "Phone Number",
+      "type": "text",
+      "required": true,
+      "formField": "field-2",
+      "placeholder": "10-digit mobile number"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-3",
+      "placeholder": "name@example.com"
+    },
+    {
+      "name": "area",
+      "label": "Area or Street",
+      "type": "text",
+      "required": true,
+      "formField": "field-4"
+    },
+    {
+      "name": "location",
+      "label": "House Number or Nearby Landmark",
+      "type": "text",
+      "required": true,
+      "formField": "field-5",
+      "placeholder": "e.g. House 12, or near the school gate"
+    },
+    {
+      "name": "leak_severity",
+      "label": "Leak Severity (only for Water leakage)",
+      "type": "select",
+      "required": false,
+      "formField": "field-6",
+      "options": [
+        {
+          "label": "Small drip",
+          "value": "Small drip"
+        },
+        {
+          "label": "Large leak",
+          "value": "Large leak"
+        },
+        {
+          "label": "Pipe burst",
+          "value": "Pipe burst"
+        }
+      ]
+    },
+    {
+      "name": "hours_without_water",
+      "label": "Hours Without Water (only for No water supply)",
+      "type": "number",
+      "required": false,
+      "formField": "field-7"
+    },
+    {
+      "name": "details",
+      "label": "More Details (optional)",
+      "type": "textarea",
+      "required": false,
+      "formField": "field-8"
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/Water Supply and Leakage Complaint Management.json",
+    "workflowName": "Water Supply and Leakage Complaint Management",
+    "workflowId": "dDWDRwJmACPU3r2E",
+    "active": true,
+    "triggerNode": "Complaint Form",
+    "productionPath": "/form/water-complaint",
+    "authentication": "none",
+    "analyzedAt": "2026-12-10T07:18:36.261Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Complaint Form",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Valid Complaint?",
+        "kind": "condition",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Get All Tickets",
+        "kind": "table",
+        "x": 448,
+        "y": -32
+      },
+      {
+        "name": "Create Ticket Data",
+        "kind": "code",
+        "x": 672,
+        "y": -32
+      },
+      {
+        "name": "Save Ticket",
+        "kind": "table",
+        "x": 896,
+        "y": -32
+      },
+      {
+        "name": "Show Complaint Received Page",
+        "kind": "form",
+        "x": 1120,
+        "y": -32
+      },
+      {
+        "name": "Email Citizen: Complaint Registered",
+        "kind": "email",
+        "x": 1344,
+        "y": -32
+      },
+      {
+        "name": "Email Officer: New Complaint",
+        "kind": "email",
+        "x": 1568,
+        "y": -32
+      },
+      {
+        "name": "Show Invalid Form Page",
+        "kind": "form",
+        "x": 448,
+        "y": 144
+      },
+      {
+        "name": "Resolve Link",
+        "kind": "webhook",
+        "x": 0,
+        "y": 496,
+        "other": true
+      },
+      {
+        "name": "Get Ticket",
+        "kind": "table",
+        "x": 224,
+        "y": 496,
+        "other": true
+      },
+      {
+        "name": "Ticket Still Open?",
+        "kind": "condition",
+        "x": 448,
+        "y": 496,
+        "other": true
+      },
+      {
+        "name": "Close Ticket",
+        "kind": "table",
+        "x": 672,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Respond: Ticket Closed",
+        "kind": "reply",
+        "x": 896,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Email Citizen: Resolved",
+        "kind": "email",
+        "x": 1120,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Email Officer: Ticket Closed",
+        "kind": "email",
+        "x": 1344,
+        "y": 416,
+        "other": true
+      },
+      {
+        "name": "Respond: Invalid or Already Closed",
+        "kind": "reply",
+        "x": 672,
+        "y": 656,
+        "other": true
+      }
+    ],
+    "edges": [
+      {
+        "from": "Complaint Form",
+        "to": "Valid Complaint?"
+      },
+      {
+        "from": "Valid Complaint?",
+        "to": "Get All Tickets",
+        "label": "yes"
+      },
+      {
+        "from": "Valid Complaint?",
+        "to": "Show Invalid Form Page",
+        "label": "no"
+      },
+      {
+        "from": "Get All Tickets",
+        "to": "Create Ticket Data"
+      },
+      {
+        "from": "Create Ticket Data",
+        "to": "Save Ticket"
+      },
+      {
+        "from": "Save Ticket",
+        "to": "Show Complaint Received Page"
+      },
+      {
+        "from": "Show Complaint Received Page",
+        "to": "Email Citizen: Complaint Registered"
+      },
+      {
+        "from": "Email Citizen: Complaint Registered",
+        "to": "Email Officer: New Complaint"
+      },
+      {
+        "from": "Resolve Link",
+        "to": "Get Ticket"
+      },
+      {
+        "from": "Get Ticket",
+        "to": "Ticket Still Open?"
+      },
+      {
+        "from": "Ticket Still Open?",
+        "to": "Close Ticket",
+        "label": "yes"
+      },
+      {
+        "from": "Ticket Still Open?",
+        "to": "Respond: Invalid or Already Closed",
+        "label": "no"
+      },
+      {
+        "from": "Close Ticket",
+        "to": "Respond: Ticket Closed"
+      },
+      {
+        "from": "Respond: Ticket Closed",
+        "to": "Email Citizen: Resolved"
+      },
+      {
+        "from": "Email Citizen: Resolved",
+        "to": "Email Officer: Ticket Closed"
+      }
+    ]
+  },
+  "form": {
+    "path": "water-complaint",
+    "submittedText": "",
+    "buttonLabel": "Submit complaint",
+    "multiStep": true
+  },
+  "icon": "alert"
+}

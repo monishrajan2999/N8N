@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { ToastProvider } from './components/Toasts.jsx';
-import { applyTheme, currentTheme } from './theme.js';
+import { applySettings } from './settings.js';
+import { initLang } from './translator.js';
 import './styles.css';
 
-applyTheme(currentTheme()); // before first paint, so the page never flashes the wrong theme
+applySettings(); // before first paint, so the page never flashes the wrong theme or size
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -17,3 +18,5 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+initLang();

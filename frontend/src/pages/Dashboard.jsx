@@ -4,6 +4,7 @@ import Icon from '../components/Icon.jsx';
 import { StatusBadge } from '../components/Status.jsx';
 import { formatDuration, formatTime } from '../format.js';
 import { clearHistory, loadHistory, subscribeHistory } from '../history.js';
+import { toggleFavorite, useFavorites } from '../favorites.js';
 import { groupSystems, useSystems } from '../systemsContext.jsx';
 
 function useHistory() {
@@ -28,13 +29,28 @@ function Stat({ label, value, icon, tone, note }) {
   );
 }
 
-function ServiceCard({ system }) {
+export function ServiceCard({ system }) {
+  const starred = useFavorites().includes(system.id);
   return (
     <Link to={`/systems/${system.id}`} className="service" style={{ '--accent': system.accent }}>
       <div className="service-top">
         <span className="service-icon">
           <Icon name={system.icon} size={22} />
         </span>
+        <button
+          type="button"
+          className={`star ${starred ? 'on' : ''}`}
+          aria-pressed={starred}
+          aria-label={starred ? 'Remove from favourites' : 'Add to favourites'}
+          title={starred ? 'Remove from favourites' : 'Add to favourites'}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFavorite(system.id);
+          }}
+        >
+          {starred ? '★' : '☆'}
+        </button>
         <span className={`pill ${system.ready ? 'pill-ok' : 'pill-warn'}`}>
           <Icon name={system.ready ? 'check' : 'alert'} size={13} />
           {system.ready ? 'Ready' : 'Setup needed'}
@@ -54,15 +70,13 @@ function ServiceCard({ system }) {
             </>
           )}
         </span>
-        <span className="service-open">
-          Open <Icon name="arrowRight" size={14} />
-        </span>
       </div>
     </Link>
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ app }) {
+  const edu = app?.theme === 'education';
   const { systems, error } = useSystems();
   const history = useHistory();
   const ready = systems?.filter((s) => s.ready).length ?? 0;
@@ -72,12 +86,25 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <h1>Overview</h1>
-          <p className="muted">Choose a service, fill in the form and run its n8n workflow. Results appear here.</p>
-        </div>
-      </header>
+      {edu ? (
+        <section className="hero">
+          <p className="eyebrow">{app.group || 'Education & Healthcare'}</p>
+          <h1>{app.name}</h1>
+          <p className="hero-sub">{app.tagline || 'Education and healthcare workflows in one place.'}</p>
+          <ol className="hero-steps">
+            <li>Pick a task</li>
+            <li>Fill in the form</li>
+            <li>Review the result</li>
+          </ol>
+        </section>
+      ) : (
+        <header className="page-head">
+          <div>
+            <h1>Overview</h1>
+            <p className="muted">Choose a service, fill in the form and run its n8n workflow. Results appear here.</p>
+          </div>
+        </header>
+      )}
 
       {error && (
         <div className="alert alert-error">
@@ -112,8 +139,8 @@ export default function Dashboard() {
       {groupSystems(systems).map(([group, list]) => (
         <section key={group} className="service-group">
           <h2 className="section-title">
-            <Icon name="workflow" size={16} />
-            {group}
+            <Icon name={edu ? 'book' : 'workflow'} size={16} />
+            {edu && app.group ? 'Tasks' : group}
             <span className="count">{list.length}</span>
           </h2>
           <div className="services">

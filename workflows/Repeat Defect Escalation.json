@@ -1,0 +1,286 @@
+{
+  "name": "Repeat Defect Escalation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      },
+      "id": "3001ae54-1cd6-4b10-bc76-4f811fd06575",
+      "name": "Daily at 7 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "20vlGzTpddqDJZY4",
+          "cachedResultName": "defect_monitoring"
+        },
+        "returnAll": true
+      },
+      "id": "46349fc4-8a40-4de5-a879-ec4b83b74200",
+      "name": "Get All Defects",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "id",
+              "includeEmpty": true
+            }
+          ]
+        },
+        "fieldsToSplitBy": "production_line, defect_type",
+        "options": {
+          "outputFormat": "separateItems"
+        }
+      },
+      "id": "1a919844-f16e-4aa8-9ac6-f1d9cae611d0",
+      "name": "Count by Line and Defect Type",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.count_id }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "id": "5bdf6f86-ef81-4165-bf81-d39ecb1cb15b"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "af0d67a3-e7fe-44fb-83cf-6486c9756b24",
+      "name": "Keep Groups With 3 or More",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "groups",
+        "options": {}
+      },
+      "id": "3f26c3d2-4b3e-4b89-95d4-9141e036ce8d",
+      "name": "Combine Repeated Groups",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "preethiramadoss28@gmail.com",
+        "subject": "=ESCALATION: repeated defect ({{ $json.groups.length }} group(s))",
+        "message": "=<p>The following production line / defect type combinations have 3 or more entries in defect_monitoring:</p><table border=\"1\" cellpadding=\"6\" cellspacing=\"0\"><tr><th>Production line</th><th>Defect type</th><th>Count</th></tr>{{ $json.groups.map(g => \"<tr><td>\" + g.production_line + \"</td><td>\" + g.defect_type + \"</td><td>\" + g.count_id + \"</td></tr>\").join(\"\") }}</table>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0bde488f-7d2e-4a0a-baad-5f83d14a429e",
+      "name": "Send Escalation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "webhookId": "6be45e5f-d1eb-49d2-bd09-db3b249ce756",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "UkfHWtYRGKMdRiT8",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "repeat-defect-run",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "74720333-c66b-45e9-b903-29639f290301",
+      "name": "Run Now (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        240
+      ],
+      "webhookId": "d006bc10-778c-4636-a615-33ff94b1c257"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(function (i) { return i.json; }).filter(function (r) { return r.production_line !== undefined || r.defect_type !== undefined; });\nconst repeated = rows.filter(function (r) { return Number(r.count_id) >= 3; });\nreturn [{ json: {\n  ok: true,\n  workflow: 'Repeat Defect Escalation',\n  checked_groups: rows.length,\n  repeated_groups: repeated.length,\n  escalation_email: repeated.length > 0 ? 'sent to the quality contact' : 'not needed, no defect type repeats 3 or more times',\n  groups: repeated.map(function (r) { return { production_line: r.production_line, defect_type: r.defect_type, count: Number(r.count_id) }; })\n} }];"
+      },
+      "id": "83b67226-f442-456d-9336-9a9da652fde4",
+      "name": "Build Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "e837b5c3-2153-4e32-be0c-ef0b9eb01909",
+      "name": "Respond With Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        240
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily at 7 PM": {
+      "main": [
+        [
+          {
+            "node": "Get All Defects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Defects": {
+      "main": [
+        [
+          {
+            "node": "Count by Line and Defect Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count by Line and Defect Type": {
+      "main": [
+        [
+          {
+            "node": "Keep Groups With 3 or More",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Groups With 3 or More": {
+      "main": [
+        [
+          {
+            "node": "Combine Repeated Groups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Repeated Groups": {
+      "main": [
+        [
+          {
+            "node": "Send Escalation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Now (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Get All Defects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Result": {
+      "main": [
+        [
+          {
+            "node": "Respond With Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d7d096ff-fd24-463c-9155-6b4543a45f07",
+  "meta": {
+    "instanceId": "0549e691be3109685d82fcbd0e0c224a2e19ba5dcdd6054393d8f83ee13489f3"
+  },
+  "nodeGroups": [],
+  "id": "f9f6Z5TuYTeDtqJ2",
+  "tags": []
+}

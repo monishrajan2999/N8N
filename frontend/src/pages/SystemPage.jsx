@@ -5,7 +5,7 @@ import DynamicForm, { initialValues, toPayload, validateClient } from '../compon
 import OutputViewer from '../components/OutputViewer.jsx';
 import { AboutView, DiagramView } from '../components/WorkflowInfo.jsx';
 import Icon from '../components/Icon.jsx';
-import { StatusBadge, StatusTimeline } from '../components/Status.jsx';
+import { RunLog, StatusBadge, StatusTimeline } from '../components/Status.jsx';
 import { useToast } from '../components/Toasts.jsx';
 import { formatDuration, formatTime } from '../format.js';
 import { clearHistory, loadHistory, recordExecution, subscribeHistory } from '../history.js';
@@ -303,11 +303,15 @@ export default function SystemPage() {
               {execution && (
                 <>
                   <StatusTimeline execution={execution} />
+                  <RunLog execution={execution} name={system?.name} />
                   {waiting && (
                     <div className="step-card">
                       <p className="step-label">Step {execution.stepNumber + 1}</p>
                       {execution.step.title && <h3>{execution.step.title}</h3>}
                       {execution.step.description && <p className="muted pre-line">{execution.step.description}</p>}
+                      {execution.step.blocks?.map((b, i) => (
+                        <div key={i} className="step-html" dangerouslySetInnerHTML={{ __html: b }} />
+                      ))}
                       <DynamicForm
                         inputs={execution.step.inputs}
                         values={stepValues}

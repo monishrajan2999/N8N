@@ -1,0 +1,182 @@
+{
+  "id": "manufacturing-inventory-check",
+  "name": "Daily stock check",
+  "description": "Check every inventory item now and email the responsible person for each one at or below its minimum. It also runs by itself every day at 9 AM.",
+  "group": "Manufacturing Quality",
+  "accent": "#0e7490",
+  "order": 34,
+  "envPrefix": "N8N_MANUFACTURING_INVENTORY_CHECK",
+  "needsAnalysis": false,
+  "trigger": "webhook",
+  "request": {
+    "method": "POST",
+    "timeoutMs": 120000
+  },
+  "response": {
+    "mode": "responseNode",
+    "description": "\"Respond With Stock Result\" responds with json: ={{ $json }}; \"Respond With Check Result\" responds with json: ={{ $json }}"
+  },
+  "inputs": [],
+  "notes": [],
+  "source": {
+    "file": "workflows/Inventory Low Stock Alert.json",
+    "workflowName": "Inventory Low Stock Alert",
+    "workflowId": "MPd4kT1FaDG7krOB",
+    "active": true,
+    "triggerNode": "Run Stock Check Now",
+    "productionPath": "/webhook/inventory-check-now",
+    "authentication": "none",
+    "analyzedAt": "2026-12-04T12:07:18.586Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Receive Inventory Data",
+        "kind": "webhook",
+        "x": 0,
+        "y": 96,
+        "other": true
+      },
+      {
+        "name": "Normalize Item",
+        "kind": "set",
+        "x": 224,
+        "y": 96,
+        "other": true
+      },
+      {
+        "name": "Save Stock Level",
+        "kind": "table",
+        "x": 672,
+        "y": 192,
+        "other": true
+      },
+      {
+        "name": "Below Minimum Stock?",
+        "kind": "condition",
+        "x": 512,
+        "y": 304
+      },
+      {
+        "name": "Email Responsible Person",
+        "kind": "email",
+        "x": 672,
+        "y": 0
+      },
+      {
+        "name": "Daily Stock Check",
+        "kind": "schedule",
+        "x": -160,
+        "y": 336,
+        "other": true
+      },
+      {
+        "name": "Get All Inventory",
+        "kind": "table",
+        "x": 96,
+        "y": 336
+      },
+      {
+        "name": "If",
+        "kind": "condition",
+        "x": 304,
+        "y": 336,
+        "other": true
+      },
+      {
+        "name": "Build Stock Result",
+        "kind": "code",
+        "x": 448,
+        "y": -112,
+        "other": true
+      },
+      {
+        "name": "Respond With Stock Result",
+        "kind": "reply",
+        "x": 672,
+        "y": -112,
+        "other": true
+      },
+      {
+        "name": "Run Stock Check Now",
+        "kind": "webhook",
+        "x": -160,
+        "y": 480,
+        "start": true
+      },
+      {
+        "name": "Build Check Result",
+        "kind": "code",
+        "x": 304,
+        "y": 560
+      },
+      {
+        "name": "Respond With Check Result",
+        "kind": "reply",
+        "x": 528,
+        "y": 560
+      }
+    ],
+    "edges": [
+      {
+        "from": "Receive Inventory Data",
+        "to": "Normalize Item"
+      },
+      {
+        "from": "Normalize Item",
+        "to": "Save Stock Level"
+      },
+      {
+        "from": "Normalize Item",
+        "to": "Below Minimum Stock?"
+      },
+      {
+        "from": "Normalize Item",
+        "to": "Build Stock Result"
+      },
+      {
+        "from": "Below Minimum Stock?",
+        "to": "Email Responsible Person",
+        "label": "yes"
+      },
+      {
+        "from": "Daily Stock Check",
+        "to": "Get All Inventory"
+      },
+      {
+        "from": "Get All Inventory",
+        "to": "Below Minimum Stock?"
+      },
+      {
+        "from": "Get All Inventory",
+        "to": "Build Check Result"
+      },
+      {
+        "from": "Build Stock Result",
+        "to": "Respond With Stock Result"
+      },
+      {
+        "from": "Run Stock Check Now",
+        "to": "Get All Inventory"
+      },
+      {
+        "from": "Build Check Result",
+        "to": "Respond With Check Result"
+      }
+    ]
+  },
+  "baseUrlEnv": "N8N_MANUFACTURING_BASE_URL",
+  "icon": "layers",
+  "about": {
+    "summary": "Re-checks all stock levels at once. Press Run to alert on low stock right now and see which items are low.",
+    "steps": [
+      "Reads every item in the inventory_stock table.",
+      "Keeps items whose available quantity is at or below the minimum level.",
+      "Emails the responsible person (or the default contact) with the shortfall.",
+      "Shows how many items were checked and which are low."
+    ],
+    "alsoInWorkflow": [
+      "Also runs automatically every day at 9 AM."
+    ]
+  }
+}

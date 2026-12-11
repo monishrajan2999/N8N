@@ -1,0 +1,182 @@
+{
+  "id": "civic-complaint-registration",
+  "name": "Citizen complaint registration",
+  "description": "Report road damage, garbage, water leakage, drainage or streetlight issues. You get a complaint ID by email, and high-severity complaints alert officials at once.",
+  "group": "Civic Services",
+  "accent": "#1d4ed8",
+  "order": 50,
+  "envPrefix": "N8N_CIVIC_COMPLAINT_REGISTRATION",
+  "needsAnalysis": false,
+  "trigger": "form",
+  "request": {
+    "method": "POST"
+  },
+  "response": {
+    "mode": "onReceived",
+    "description": "Confirms with: \"Thank you. Your complaint has been registered and a confirmation email is on its way.\""
+  },
+  "inputs": [
+    {
+      "name": "citizen_name",
+      "label": "Citizen Name",
+      "type": "text",
+      "required": true,
+      "formField": "field-0"
+    },
+    {
+      "name": "citizen_email",
+      "label": "Email",
+      "type": "email",
+      "required": true,
+      "formField": "field-1"
+    },
+    {
+      "name": "category",
+      "label": "Complaint Category",
+      "type": "select",
+      "required": true,
+      "formField": "field-2",
+      "options": [
+        {
+          "label": "Road Damage",
+          "value": "Road Damage"
+        },
+        {
+          "label": "Garbage Collection",
+          "value": "Garbage Collection"
+        },
+        {
+          "label": "Water Leakage",
+          "value": "Water Leakage"
+        },
+        {
+          "label": "Drainage Blockage",
+          "value": "Drainage Blockage"
+        },
+        {
+          "label": "Streetlight Issue",
+          "value": "Streetlight Issue"
+        }
+      ]
+    },
+    {
+      "name": "location",
+      "label": "Location",
+      "type": "text",
+      "required": true,
+      "formField": "field-3",
+      "placeholder": "Street, area, landmark"
+    },
+    {
+      "name": "description",
+      "label": "Complaint Description",
+      "type": "textarea",
+      "required": true,
+      "formField": "field-4"
+    },
+    {
+      "name": "severity",
+      "label": "Severity",
+      "type": "select",
+      "required": true,
+      "formField": "field-5",
+      "options": [
+        {
+          "label": "Low",
+          "value": "Low"
+        },
+        {
+          "label": "Medium",
+          "value": "Medium"
+        },
+        {
+          "label": "High",
+          "value": "High"
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "source": {
+    "file": "workflows/Citizen Complaint Registration.json",
+    "workflowName": "Citizen Complaint Registration",
+    "workflowId": "cIc5vzrCdkECA1im",
+    "active": false,
+    "triggerNode": "Complaint Form",
+    "productionPath": "/form/civic-citizen-complaint",
+    "authentication": "none",
+    "analyzedAt": "2026-12-10T07:18:35.827Z"
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "name": "Complaint Form",
+        "kind": "form",
+        "x": 0,
+        "y": 0,
+        "start": true
+      },
+      {
+        "name": "Prepare Complaint",
+        "kind": "set",
+        "x": 224,
+        "y": 0
+      },
+      {
+        "name": "Store Complaint",
+        "kind": "table",
+        "x": 448,
+        "y": 0
+      },
+      {
+        "name": "Send Citizen Confirmation",
+        "kind": "email",
+        "x": 672,
+        "y": 0
+      },
+      {
+        "name": "Is High Priority?",
+        "kind": "condition",
+        "x": 896,
+        "y": 0
+      },
+      {
+        "name": "Alert Officials",
+        "kind": "email",
+        "x": 1120,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "from": "Complaint Form",
+        "to": "Prepare Complaint"
+      },
+      {
+        "from": "Prepare Complaint",
+        "to": "Store Complaint"
+      },
+      {
+        "from": "Store Complaint",
+        "to": "Send Citizen Confirmation"
+      },
+      {
+        "from": "Send Citizen Confirmation",
+        "to": "Is High Priority?"
+      },
+      {
+        "from": "Is High Priority?",
+        "to": "Alert Officials",
+        "label": "yes"
+      }
+    ]
+  },
+  "form": {
+    "path": "civic-citizen-complaint",
+    "submittedText": "Thank you. Your complaint has been registered and a confirmation email is on its way.",
+    "buttonLabel": null,
+    "multiStep": false
+  },
+  "icon": "alert",
+  "baseUrlEnv": "N8N_MANUFACTURING_BASE_URL"
+}

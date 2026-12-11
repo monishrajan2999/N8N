@@ -5,7 +5,12 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
-import { createAuth } from './auth.js';
+import { createAuth, hashPassword } from './auth.js';
+import { createProfiles } from './profiles.js';
+import { createMailer } from './mailer.js';
+import { createHistory } from './statsHistory.js';
+import { createRecovery } from './recovery.js';
+import { newSecret, otpauthUrl, verifyTotp } from './totp.js';
 import { publicSystem, resolveRuntime } from './systems.js';
 import { validateInputs } from './validate.js';
 import { callWebhook, WorkflowError } from './n8nClient.js';
@@ -14,15 +19,18 @@ import { followWaiting, submitPage } from './n8nForm.js';
 
 const N8N_STARTED_MESSAGE = 'Workflow was started';
 
-export function createApp({ config, systems, logger = console }) {
+export function createApp({ config, systems, logger = console, mailer = createMailer(config.env, logger) }) {
   const app = express();
-  const auth = createAuth(config);
-  const store = new ExecutionStore({ ...config.executions, maxConcurrent: config.limits.maxConcurrent });
+  const profiles = createProfiles(config.dataDir);
+  const auth = createAuth(config, profiles);
+  const recovery = createRecovery({ config, auth, profiles, mailer, logger });
+  const store = new ExecutionStore({ ...config.executions, maxConcurrent: config.limits.maxConcurrent, history: createHistory(config.dataDir) });
   const runtimeFor = (sys) => resolveRuntime(sys, config.env);
-  const visible = () => [...systems.values()].filter((s) => !s.hidden);
+  const inScope = (s) => !s.hidden && (!config.appGroup || s.group === config.appGroup);
+  const visible = () => [...systems.values()].filter(inScope);
   const findSystem = (id) => {
     const sys = systems.get(id);
-    return sys && !sys.hidden ? sys : null;
+    return sys && inScope(sys) ? sys : null;
   };
 
   app.disable('x-powered-by');
@@ -30,10 +38,15 @@ export function createApp({ config, systems, logger = console }) {
 
   app.use(
     helmet({
+      strictTransportSecurity: false,
+      crossOriginOpenerPolicy: false,
+      originAgentCluster: false,
       contentSecurityPolicy: {
         directives: {
           'img-src': ["'self'", 'data:', 'blob:'],
           'media-src': ["'self'", 'data:', 'blob:'],
+          // Without this, phones on plain http (LAN or hotspot) upgrade every asset request to https and show a blank page.
+          'upgrade-insecure-requests': null,
         },
       },
     }),
@@ -90,14 +103,64 @@ export function createApp({ config, systems, logger = console }) {
   app.get('/api/auth/me', (req, res) => {
     const identity = auth.identify(req);
     res.json({
-      app: { name: config.appName },
+      app: { name: config.appName, theme: config.appTheme, group: config.appGroup, tagline: config.appTagline, news: config.appNews },
       authEnabled: config.auth.enabled,
       authenticated: Boolean(identity),
       user: identity?.user ?? null,
+      profile: identity?.via === 'session' ? profiles.get(identity.user) : null,
     });
+  });
+  // Language menu: translates interface text. Public so the sign-in page can use it; cached and rate-limited.
+  const translateLimiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-7', legacyHeaders: false });
+  const translateCache = new Map();
+  app.post('/api/translate', translateLimiter, async (req, res) => {
+    const lang = String(req.body?.lang || '');
+    const texts = Array.isArray(req.body?.texts) ? req.body.texts.slice(0, 80).map((x) => String(x).slice(0, 600)) : [];
+    if (!/^[a-z]{2}(-[A-Za-z]+)?$/.test(lang) || !texts.length) return res.status(400).json({ error: 'Bad request.' });
+    const out = new Array(texts.length);
+    const todo = [];
+    texts.forEach((x, i) => {
+      const hit = translateCache.get(lang + '|' + x);
+      if (hit !== undefined) out[i] = hit;
+      else todo.push(i);
+    });
+    try {
+      for (let s = 0; s < todo.length; s += 20) {
+        const part = todo.slice(s, s + 20);
+        const body = new URLSearchParams();
+        part.forEach((i) => body.append('q', texts[i]));
+        const r = await fetch(`https://translate.googleapis.com/translate_a/t?client=gtx&sl=en&tl=${lang}&dt=t`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body,
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!r.ok) throw new Error('translate ' + r.status);
+        const j = await r.json();
+        part.forEach((i, k) => {
+          const v = part.length === 1 ? (Array.isArray(j) ? (Array.isArray(j[0]) ? j[0][0] : j[0]) : j) : Array.isArray(j[k]) ? j[k][0] : j[k];
+          out[i] = typeof v === 'string' && v ? v : texts[i];
+          if (translateCache.size > 20000) translateCache.clear();
+          translateCache.set(lang + '|' + texts[i], out[i]);
+        });
+      }
+      res.json({ texts: out });
+    } catch {
+      res.status(502).json({ error: 'Translation is unavailable right now.' });
+    }
   });
   app.post('/api/auth/login', loginLimiter, auth.login);
   app.post('/api/auth/logout', auth.logout);
+
+  // Sign-up and forgot-password, each confirmed with a code sent by email.
+  const otpLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many attempts. Please wait a few minutes.' } });
+  if (config.auth.enabled) {
+    app.post('/api/auth/register/start', otpLimiter, (req, res, next) => recovery.registerStart(req, res).catch(next));
+    app.post('/api/auth/register/verify', otpLimiter, recovery.registerVerify);
+    app.post('/api/auth/forgot/start', otpLimiter, (req, res, next) => recovery.forgotStart(req, res).catch(next));
+    app.post('/api/auth/forgot/verify', otpLimiter, recovery.forgotVerify);
+    app.post('/api/auth/forgot/reset', otpLimiter, recovery.forgotReset);
+  }
 
   // ------------------------------------------------------- authenticated
   app.use('/api', auth.requireAuth);
@@ -127,6 +190,7 @@ export function createApp({ config, systems, logger = console }) {
       store.markWaiting(exec, {
         title: page.title,
         description: page.description,
+        blocks: page.blocks,
         buttonLabel: page.buttonLabel,
         inputs: page.fields.filter((f) => f.type !== 'hidden'),
       });
@@ -279,6 +343,101 @@ export function createApp({ config, systems, logger = console }) {
     if (req.query.mode === 'async') return res.status(202).json({ execution: toPublic(exec) });
     await job;
     res.status(exec.status === 'failed' ? 502 : 200).json({ execution: toPublic(exec) });
+  });
+
+  // ---------------------------------------------------------- account
+  // Only for real signed-in users, not API keys or the sign-in-off anonymous mode.
+  const needUser = (req, res, next) => {
+    if (req.identity.via !== 'session') return res.status(400).json({ error: 'Account settings need a signed-in user. Turn sign-in on first.' });
+    next();
+  };
+  const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const accountView = (user) => ({ ...profiles.get(user), sessionHours: Math.round(config.auth.sessionTtlMs / 3_600_000) });
+
+  app.get('/api/account', needUser, (req, res) => res.json({ account: accountView(req.identity.user) }));
+
+  app.put('/api/account', needUser, (req, res) => {
+    const email = clean(req.body?.email, 200);
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email address.' });
+    profiles.update(req.identity.user, { displayName: clean(req.body?.displayName, 80), email, jobTitle: clean(req.body?.jobTitle, 80) });
+    res.json({ account: accountView(req.identity.user) });
+  });
+
+  // Profile picture. The browser crops and shrinks it first; the server still checks type, size and the file's first bytes.
+  const IMAGE_MAGIC = { 'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff, 'image/png': (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])), 'image/webp': (b) => b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' };
+  app.put('/api/account/avatar', needUser, (req, res) => {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof req.body?.image === 'string' ? req.body.image : '');
+    if (!m) return res.status(400).json({ error: 'Choose a JPEG, PNG or WebP picture.' });
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length > 400_000) return res.status(413).json({ error: 'That picture is too large. Pick a smaller one.' });
+    if (!IMAGE_MAGIC[m[1]](buf)) return res.status(400).json({ error: 'That file is not a valid picture.' });
+    profiles.setAvatar(req.identity.user, buf, m[1]);
+    res.json({ account: accountView(req.identity.user) });
+  });
+  app.delete('/api/account/avatar', needUser, (req, res) => {
+    profiles.removeAvatar(req.identity.user);
+    res.json({ account: accountView(req.identity.user) });
+  });
+  app.get('/api/account/avatar', needUser, (req, res) => {
+    const a = profiles.getAvatar(req.identity.user);
+    if (!a) return res.status(404).json({ error: 'No profile picture.' });
+    res.set({ 'Content-Type': a.mime, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' }).send(a.buf);
+  });
+
+  app.post('/api/account/password', needUser, (req, res) => {
+    const user = req.identity.user;
+    const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (!auth.checkPassword(user, current)) return res.status(400).json({ error: 'Your current password is not correct.' });
+    if (next.length < 8 || next.length > 200) return res.status(400).json({ error: 'The new password must be 8 to 200 characters.' });
+    if (next === current) return res.status(400).json({ error: 'The new password must be different from the current one.' });
+    profiles.setPasswordHash(user, hashPassword(next));
+    profiles.bumpSessionVersion(user); // every other device is signed out
+    auth.issue(res, user); // this one stays signed in
+    res.json({ ok: true, account: accountView(user) });
+  });
+
+  app.post('/api/account/2fa/setup', needUser, async (req, res) => {
+    const user = req.identity.user;
+    if (profiles.totp(user)?.enabled) return res.status(409).json({ error: 'Two-step verification is already on.' });
+    const secret = newSecret();
+    profiles.setPendingTotp(user, secret);
+    const url = otpauthUrl({ secret, account: user, issuer: config.appName });
+    let qr = null;
+    try {
+      const QR = (await import('qrcode')).default;
+      qr = await QR.toDataURL(url, { margin: 1, width: 220 });
+    } catch {
+      /* the secret can still be typed in by hand */
+    }
+    res.json({ secret, otpauthUrl: url, qr });
+  });
+
+  app.post('/api/account/2fa/enable', needUser, (req, res) => {
+    const user = req.identity.user;
+    const t = profiles.totp(user);
+    if (!t || t.enabled) return res.status(409).json({ error: 'Start setup first.' });
+    const counter = verifyTotp(t.secret, req.body?.code);
+    if (counter === null) return res.status(400).json({ error: 'That code is not correct. Check the code in your app and try again.' });
+    res.json({ recoveryCodes: profiles.enableTotp(user, counter), account: accountView(user) });
+  });
+
+  app.post('/api/account/2fa/disable', needUser, (req, res) => {
+    const user = req.identity.user;
+    if (!auth.checkPassword(user, typeof req.body?.password === 'string' ? req.body.password : '')) {
+      return res.status(400).json({ error: 'Your password is not correct.' });
+    }
+    profiles.disableTotp(user);
+    res.json({ account: accountView(user) });
+  });
+
+  app.post('/api/account/signout-all', needUser, (req, res) => {
+    profiles.bumpSessionVersion(req.identity.user);
+    auth.logout(req, res);
+  });
+
+  app.get('/api/stats', (req, res) => {
+    res.json({ today: store.todayStats(), history: store.historyRange(7), serverTime: new Date().toISOString() });
   });
 
   app.get('/api/executions', (req, res) => {
